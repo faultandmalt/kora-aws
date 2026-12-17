@@ -338,7 +338,6 @@ Resources:
       Type: STANDARD
       DefinitionUri: statemachines/ndr_rescue.asl.json
       DefinitionSubstitutions:
-        RescueCallbackFnArn: !GetAtt RescueCallbackFn.Arn
         KoraTableName: !Ref KoraTable
         KoraEventBusName: !GetAtt KoraEventBus.Name
       Tracing:
@@ -346,10 +345,6 @@ Resources:
       Policies:
         - Version: '2012-10-17'
           Statement:
-            - Effect: Allow
-              Action:
-                - lambda:InvokeFunction
-              Resource: !GetAtt RescueCallbackFn.Arn
             - Effect: Allow
               Action:
                 - dynamodb:UpdateItem
@@ -462,8 +457,8 @@ Resources:
                 - !Sub "${KoraTable.Arn}/index/*"
             - Effect: Allow
               Action:
-                - geo:CalculateRoute
-              Resource: !Sub "arn:${AWS::Partition}:geo:${AWS::Region}:${AWS::AccountId}:route-calculator/kora-${Environment}-*"
+                - geo-routes:CalculateRoutes
+              Resource: "*"
       Events:
         GetHubManifest:
           Type: HttpApi
@@ -494,6 +489,13 @@ Resources:
       Policies:
         - Version: '2012-10-17'
           Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+                - dynamodb:Query
+              Resource:
+                - !GetAtt KoraTable.Arn
+                - !Sub "${KoraTable.Arn}/index/*"
             - Effect: Allow
               Action:
                 - states:DescribeStateMachine

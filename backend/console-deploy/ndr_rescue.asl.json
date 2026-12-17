@@ -1,0 +1,186 @@
+{
+  "Comment": "Kora RescueStateMachine: persists $$.Task.Token onto PK=RESCUE#<token>, SK=META in KoraTable and waits up to 15 minutes for customer confirmation before falling back to AutoHold.",
+  "StartAt": "WaitForCustomerConfirmation",
+  "States": {
+    "WaitForCustomerConfirmation": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken",
+      "TimeoutSeconds": 900,
+      "Parameters": {
+        "TableName": "${KoraTableName}",
+        "Key": {
+          "PK": {
+            "S.$": "States.Format('RESCUE#{}', $.rescueToken)"
+          },
+          "SK": {
+            "S": "META"
+          }
+        },
+        "UpdateExpression": "SET taskToken = :tt, #st = if_not_exists(#st, :st), orderId = if_not_exists(orderId, :oid), updatedAt = :ts",
+        "ExpressionAttributeNames": {
+          "#st": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":tt": {
+            "S.$": "$$.Task.Token"
+          },
+          ":st": {
+            "S": "PENDING"
+          },
+          ":oid": {
+            "S.$": "$.orderId"
+          },
+          ":ts": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": "$.rescue_confirmation",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "DynamoDb.ProvisionedThroughputExceededException",
+            "DynamoDb.RequestLimitExceeded",
+            "States.Http.500",
+            "States.Http.503"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.Timeout"
+          ],
+          "ResultPath": "$.timeout_error",
+          "Next": "AutoHold"
+        },
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "ResultPath": "$.task_error",
+          "Next": "AutoHold"
+        }
+      ],
+      "Next": "MarkOrderRescued"
+    },
+    "MarkOrderRescued": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${KoraTableName}",
+        "Key": {
+          "PK": {
+            "S.$": "States.Format('ORDER#{}', $.orderId)"
+          },
+          "SK": {
+            "S": "META"
+          }
+        },
+        "UpdateExpression": "SET workflow_status = :wf, updated_at = :ts",
+        "ExpressionAttributeValues": {
+          ":wf": {
+            "S": "RESCUE_CONFIRMED"
+          },
+          ":ts": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": "$.ddb_rescue_update",
+      "End": true
+    },
+    "AutoHold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${KoraTableName}",
+        "Key": {
+          "PK": {
+            "S.$": "States.Format('ORDER#{}', $.orderId)"
+          },
+          "SK": {
+            "S": "META"
+          }
+        },
+        "UpdateExpression": "SET #st = :st, GSI1PK = :gsi1pk, GSI1SK = :gsi1sk, workflow_status = :wf, updated_at = :ts",
+        "ExpressionAttributeNames": {
+          "#st": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":st": {
+            "S": "NDR_HELD"
+          },
+          ":gsi1pk": {
+            "S.$": "States.Format('HUB#{}', $.hubId)"
+          },
+          ":gsi1sk": {
+            "S.$": "States.Format('NDR_HELD#{}', $$.State.EnteredTime)"
+          },
+          ":wf": {
+            "S": "AUTO_HOLD_TIMEOUT_15M"
+          },
+          ":ts": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": "$.ddb_hold_update",
+      "Next": "MarkRescueTimedOut"
+    },
+    "MarkRescueTimedOut": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${KoraTableName}",
+        "Key": {
+          "PK": {
+            "S.$": "States.Format('RESCUE#{}', $.rescueToken)"
+          },
+          "SK": {
+            "S": "META"
+          }
+        },
+        "UpdateExpression": "SET #st = :st, updatedAt = :ts",
+        "ExpressionAttributeNames": {
+          "#st": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":st": {
+            "S": "TIMED_OUT"
+          },
+          ":ts": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": "$.ddb_rescue_timeout",
+      "Next": "EmitAutoHoldEvent"
+    },
+    "EmitAutoHoldEvent": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::events:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "EventBusName": "${KoraEventBusName}",
+            "Source": "kora.rescue.workflow",
+            "DetailType": "RescueTimeoutAutoHold",
+            "Detail": {
+              "orderId.$": "$.orderId",
+              "rescueToken.$": "$.rescueToken",
+              "hubId.$": "$.hubId",
+              "pincode.$": "$.pincode",
+              "reason": "15_MIN_RESCUE_TIMEOUT"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.eventbridge_result",
+      "End": true
+    }
+  }
+}
