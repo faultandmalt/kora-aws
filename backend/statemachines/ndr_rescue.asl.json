@@ -1,0 +1,141 @@
+{
+  "Comment": "Kora RescueStateMachine: waits up to 15 minutes for customer rescue confirmation via .waitForTaskToken before falling back to AutoHold.",
+  "StartAt": "WaitForCustomerConfirmation",
+  "States": {
+    "WaitForCustomerConfirmation": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "TimeoutSeconds": 900,
+      "Parameters": {
+        "FunctionName": "${RescueCallbackFnArn}",
+        "Payload": {
+          "source": "aws.states",
+          "action": "REGISTER_TASK_TOKEN",
+          "order_id.$": "$.order_id",
+          "external_order_id.$": "$.external_order_id",
+          "hub_id.$": "$.hub_id",
+          "pincode.$": "$.pincode",
+          "rescue_token.$": "$.rescue_token",
+          "task_token.$": "$$.Task.Token"
+        }
+      },
+      "ResultPath": "$.rescue_confirmation",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.Timeout"
+          ],
+          "ResultPath": "$.timeout_error",
+          "Next": "AutoHold"
+        },
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "ResultPath": "$.task_error",
+          "Next": "AutoHold"
+        }
+      ],
+      "Next": "MarkOrderRescued"
+    },
+    "MarkOrderRescued": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${KoraTableName}",
+        "Key": {
+          "PK": {
+            "S.$": "States.Format('ORDER#{}', $.order_id)"
+          },
+          "SK": {
+            "S": "META"
+          }
+        },
+        "UpdateExpression": "SET workflow_status = :wf, updated_at = :ts",
+        "ExpressionAttributeValues": {
+          ":wf": {
+            "S": "RESCUE_CONFIRMED"
+          },
+          ":ts": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": "$.ddb_rescue_update",
+      "End": true
+    },
+    "AutoHold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${KoraTableName}",
+        "Key": {
+          "PK": {
+            "S.$": "States.Format('ORDER#{}', $.order_id)"
+          },
+          "SK": {
+            "S": "META"
+          }
+        },
+        "UpdateExpression": "SET #st = :st, GSI1PK = :gsi1pk, GSI1SK = :gsi1sk, workflow_status = :wf, updated_at = :ts",
+        "ExpressionAttributeNames": {
+          "#st": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":st": {
+            "S": "NDR_HELD"
+          },
+          ":gsi1pk": {
+            "S.$": "States.Format('PIN#{}#STATUS#NDR_HELD', $.pincode)"
+          },
+          ":gsi1sk": {
+            "S.$": "States.Format('{}#{}', $$.State.EnteredTime, $.order_id)"
+          },
+          ":wf": {
+            "S": "AUTO_HOLD_TIMEOUT_15M"
+          },
+          ":ts": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": "$.ddb_hold_update",
+      "Next": "EmitAutoHoldEvent"
+    },
+    "EmitAutoHoldEvent": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::events:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "EventBusName": "${KoraEventBusName}",
+            "Source": "kora.rescue.workflow",
+            "DetailType": "RescueTimeoutAutoHold",
+            "Detail": {
+              "order_id.$": "$.order_id",
+              "external_order_id.$": "$.external_order_id",
+              "hub_id.$": "$.hub_id",
+              "pincode.$": "$.pincode",
+              "reason": "15_MIN_RESCUE_TIMEOUT"
+            }
+          }
+        ]
+      },
+      "ResultPath": "$.eventbridge_result",
+      "End": true
+    }
+  }
+}

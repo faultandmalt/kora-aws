@@ -1,0 +1,30 @@
+{
+  "name": "kora-aws-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kora (kora-aws) TypeScript serverless backend on AWS SAM (Node.js 22.x / arm64, ap-southeast-2)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/handlers/orderIngest.ts src/handlers/weatherIngest.ts src/handlers/rtoRiskEngine.ts src/handlers/routeOptimizer.ts src/handlers/rescueCallback.ts src/handlers/telemetry.ts --bundle --platform=node --target=node22 --format=cjs --sourcemap --minify --outdir=dist"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.709.0",
+    "@aws-sdk/client-cloudwatch": "^3.709.0",
+    "@aws-sdk/client-dynamodb": "^3.709.0",
+    "@aws-sdk/client-eventbridge": "^3.709.0",
+    "@aws-sdk/client-location": "^3.709.0",
+    "@aws-sdk/client-sfn": "^3.709.0",
+    "@aws-sdk/client-sqs": "^3.709.0",
+    "@aws-sdk/client-xray": "^3.709.0",
+    "@aws-sdk/lib-dynamodb": "^3.709.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.145",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

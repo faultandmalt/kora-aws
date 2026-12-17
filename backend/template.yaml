@@ -1,0 +1,544 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Kora (kora-aws) - Event-driven winter-fog and vague-address last-mile RTO
+  prevention and NDR rescue engine on AWS (ap-southeast-2, TypeScript + esbuild).
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+    Description: Deployment environment suffix for Kora serverless resources.
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures:
+      - arm64
+    Timeout: 29
+    MemorySize: 512
+    Tracing: Active
+    CodeUri: .
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref KoraTable
+        QUEUE_URL: !Ref OrderIngestQueue
+        EVENT_BUS_NAME: !GetAtt KoraEventBus.Name
+        STATE_MACHINE_ARN: !Sub "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:kora-${Environment}-rescue-state-machine"
+        BEDROCK_MODEL_ID: apac.amazon.nova-lite-v1:0
+        AWS_NODEJS_CONNECTION_REUSE_ENABLED: "1"
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # 1. DynamoDB Single-Table (PAY_PER_REQUEST, PK/SK, GSI1/GSI2, TTL expiresAt)
+  # ---------------------------------------------------------------------------
+  KoraTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "kora-${Environment}-orders"
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+        - AttributeName: GSI2PK
+          AttributeType: S
+        - AttributeName: GSI2SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: GSI2
+          KeySchema:
+            - AttributeName: GSI2PK
+              KeyType: HASH
+            - AttributeName: GSI2SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  # ---------------------------------------------------------------------------
+  # 2. SQS OrderIngestQueue + OrderIngestDLQ (RedrivePolicy maxReceiveCount: 3)
+  # ---------------------------------------------------------------------------
+  OrderIngestDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "kora-${Environment}-order-ingest-dlq"
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  OrderIngestQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "kora-${Environment}-order-ingest-queue"
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt OrderIngestDLQ.Arn
+        maxReceiveCount: 3
+
+  # ---------------------------------------------------------------------------
+  # 3. EventBridge Custom Event Bus
+  # ---------------------------------------------------------------------------
+  KoraEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: !Sub "kora-${Environment}-event-bus"
+
+  # ---------------------------------------------------------------------------
+  # 4. HTTP API Gateway (KoraApi) with Permissive CORS
+  # ---------------------------------------------------------------------------
+  KoraApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Name: !Sub "kora-${Environment}-http-api"
+      Description: Kora HTTP API v2 matching shared/api-contract.json
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - "*"
+        MaxAge: 86400
+
+  # ---------------------------------------------------------------------------
+  # 5. CloudWatch Log Groups (14-day retention)
+  # ---------------------------------------------------------------------------
+  OrderIngestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/kora-${Environment}-order-ingest"
+      RetentionInDays: 14
+
+  WeatherIngestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/kora-${Environment}-weather-ingest"
+      RetentionInDays: 14
+
+  RtoRiskEngineLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/kora-${Environment}-rto-risk-engine"
+      RetentionInDays: 14
+
+  RouteOptimizerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/kora-${Environment}-route-optimizer"
+      RetentionInDays: 14
+
+  RescueCallbackLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/kora-${Environment}-rescue-callback"
+      RetentionInDays: 14
+
+  TelemetryLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/kora-${Environment}-telemetry"
+      RetentionInDays: 14
+
+  # ---------------------------------------------------------------------------
+  # 6. Lambda Functions (Node.js 22.x, arm64, 512MB, X-Ray Active, esbuild)
+  # ---------------------------------------------------------------------------
+  OrderIngestFn:
+    Type: AWS::Serverless::Function
+    DependsOn: OrderIngestLogGroup
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2022"
+        Sourcemap: true
+        EntryPoints:
+          - src/handlers/orderIngest.ts
+    Properties:
+      FunctionName: !Sub "kora-${Environment}-order-ingest"
+      Description: POST /v1/orders (idempotent single/batch ingestion) and GET /v1/orders
+      Handler: orderIngest.handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+                - dynamodb:BatchGetItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource:
+                - !GetAtt KoraTable.Arn
+                - !Sub "${KoraTable.Arn}/index/*"
+            - Effect: Allow
+              Action:
+                - sqs:SendMessage
+                - sqs:SendMessageBatch
+              Resource: !GetAtt OrderIngestQueue.Arn
+            - Effect: Allow
+              Action:
+                - events:PutEvents
+              Resource: !GetAtt KoraEventBus.Arn
+      Events:
+        PostOrders:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KoraApi
+            Path: /v1/orders
+            Method: POST
+        GetOrders:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KoraApi
+            Path: /v1/orders
+            Method: GET
+
+  WeatherIngestFn:
+    Type: AWS::Serverless::Function
+    DependsOn: WeatherIngestLogGroup
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2022"
+        Sourcemap: true
+        EntryPoints:
+          - src/handlers/weatherIngest.ts
+    Properties:
+      FunctionName: !Sub "kora-${Environment}-weather-ingest"
+      Description: POST /v1/corridors/{pincode}/weather-event and 15-min corridor sync
+      Handler: weatherIngest.handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:Query
+              Resource:
+                - !GetAtt KoraTable.Arn
+                - !Sub "${KoraTable.Arn}/index/*"
+            - Effect: Allow
+              Action:
+                - sqs:SendMessage
+                - sqs:SendMessageBatch
+              Resource: !GetAtt OrderIngestQueue.Arn
+            - Effect: Allow
+              Action:
+                - events:PutEvents
+              Resource: !GetAtt KoraEventBus.Arn
+      Events:
+        CorridorWeatherEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KoraApi
+            Path: /v1/corridors/{pincode}/weather-event
+            Method: POST
+        WeatherSyncSchedule:
+          Type: Schedule
+          Properties:
+            Name: !Sub "kora-${Environment}-weather-sync-15m"
+            Schedule: rate(15 minutes)
+            Enabled: true
+
+  RescueCallbackFn:
+    Type: AWS::Serverless::Function
+    DependsOn: RescueCallbackLogGroup
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2022"
+        Sourcemap: true
+        EntryPoints:
+          - src/handlers/rescueCallback.ts
+    Properties:
+      FunctionName: !Sub "kora-${Environment}-rescue-callback"
+      Description: GET /v1/rescue/{token}, POST /v1/rescue/{token}/confirm, and SFN task token registration
+      Handler: rescueCallback.handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+              Resource: !GetAtt KoraTable.Arn
+            - Effect: Allow
+              Action:
+                - states:SendTaskSuccess
+                - states:SendTaskFailure
+                - states:SendTaskHeartbeat
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - events:PutEvents
+              Resource: !GetAtt KoraEventBus.Arn
+      Events:
+        GetRescue:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KoraApi
+            Path: /v1/rescue/{token}
+            Method: GET
+        ConfirmRescue:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KoraApi
+            Path: /v1/rescue/{token}/confirm
+            Method: POST
+
+  # ---------------------------------------------------------------------------
+  # 7. Step Functions Standard State Machine (15-min .waitForTaskToken -> AutoHold)
+  # ---------------------------------------------------------------------------
+  RescueStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub "kora-${Environment}-rescue-state-machine"
+      Type: STANDARD
+      DefinitionUri: statemachines/ndr_rescue.asl.json
+      DefinitionSubstitutions:
+        RescueCallbackFnArn: !GetAtt RescueCallbackFn.Arn
+        KoraTableName: !Ref KoraTable
+        KoraEventBusName: !GetAtt KoraEventBus.Name
+      Tracing:
+        Enabled: true
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - lambda:InvokeFunction
+              Resource: !GetAtt RescueCallbackFn.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource: !GetAtt KoraTable.Arn
+            - Effect: Allow
+              Action:
+                - events:PutEvents
+              Resource: !GetAtt KoraEventBus.Arn
+            - Effect: Allow
+              Action:
+                - xray:PutTraceSegments
+                - xray:PutTelemetryRecords
+                - xray:GetSamplingRules
+                - xray:GetSamplingTargets
+              Resource: "*"
+
+  RtoRiskEngineFn:
+    Type: AWS::Serverless::Function
+    DependsOn: RtoRiskEngineLogGroup
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2022"
+        Sourcemap: true
+        EntryPoints:
+          - src/handlers/rtoRiskEngine.ts
+    Properties:
+      FunctionName: !Sub "kora-${Environment}-rto-risk-engine"
+      Description: SQS/EventBridge consumer scoring Hinglish address ambiguity via Bedrock Nova Lite and triggering RescueStateMachine
+      Handler: rtoRiskEngine.handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:Query
+              Resource:
+                - !GetAtt KoraTable.Arn
+                - !Sub "${KoraTable.Arn}/index/*"
+            - Effect: Allow
+              Action:
+                - sqs:ReceiveMessage
+                - sqs:DeleteMessage
+                - sqs:GetQueueAttributes
+                - sqs:ChangeMessageVisibility
+              Resource: !GetAtt OrderIngestQueue.Arn
+            - Effect: Allow
+              Action:
+                - events:PutEvents
+              Resource: !GetAtt KoraEventBus.Arn
+            - Effect: Allow
+              Action:
+                - states:StartExecution
+              Resource: !Ref RescueStateMachine
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/apac.amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-lite-v1:0"
+      Events:
+        OrderIngestSqsTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt OrderIngestQueue.Arn
+            BatchSize: 10
+            MaximumBatchingWindowInSeconds: 5
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+            ScalingConfig:
+              MaximumConcurrency: 10
+        CorridorWeatherRule:
+          Type: EventBridgeRule
+          Properties:
+            EventBusName: !Ref KoraEventBus
+            Pattern:
+              source:
+                - kora.weather
+              detail-type:
+                - CorridorWeatherUpdated
+
+  RouteOptimizerFn:
+    Type: AWS::Serverless::Function
+    DependsOn: RouteOptimizerLogGroup
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2022"
+        Sourcemap: true
+        EntryPoints:
+          - src/handlers/routeOptimizer.ts
+    Properties:
+      FunctionName: !Sub "kora-${Environment}-route-optimizer"
+      Description: GET /v1/routes/{hub_id}/manifest using GSI2 and Amazon Location CalculateRoute
+      Handler: routeOptimizer.handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+              Resource:
+                - !GetAtt KoraTable.Arn
+                - !Sub "${KoraTable.Arn}/index/*"
+            - Effect: Allow
+              Action:
+                - geo:CalculateRoute
+              Resource: !Sub "arn:${AWS::Partition}:geo:${AWS::Region}:${AWS::AccountId}:route-calculator/kora-${Environment}-*"
+      Events:
+        GetHubManifest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KoraApi
+            Path: /v1/routes/{hub_id}/manifest
+            Method: GET
+
+  TelemetryFn:
+    Type: AWS::Serverless::Function
+    DependsOn: TelemetryLogGroup
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2022"
+        Sourcemap: true
+        EntryPoints:
+          - src/handlers/telemetry.ts
+    Properties:
+      FunctionName: !Sub "kora-${Environment}-telemetry"
+      Description: GET /v1/telemetry/aws returning Step Functions ARNs, SQS depth, Lambda ms, and X-Ray trace IDs
+      Handler: telemetry.handler
+      Environment:
+        Variables:
+          DLQ_URL: !Ref OrderIngestDLQ
+          ENVIRONMENT: !Ref Environment
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - states:DescribeStateMachine
+                - states:ListExecutions
+                - states:DescribeExecution
+              Resource:
+                - !Ref RescueStateMachine
+                - !Sub "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:kora-${Environment}-rescue-state-machine:*"
+            - Effect: Allow
+              Action:
+                - sqs:GetQueueAttributes
+              Resource:
+                - !GetAtt OrderIngestQueue.Arn
+                - !GetAtt OrderIngestDLQ.Arn
+            - Effect: Allow
+              Action:
+                - cloudwatch:GetMetricData
+                - cloudwatch:GetMetricStatistics
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - xray:GetTraceSummaries
+                - xray:BatchGetTraces
+              Resource: "*"
+      Events:
+        GetTelemetry:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KoraApi
+            Path: /v1/telemetry/aws
+            Method: GET
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base URL for Kora HTTP API Gateway (default stage)
+    Value: !Sub "https://${KoraApi}.execute-api.${AWS::Region}.amazonaws.com"
+
+  TableName:
+    Description: DynamoDB single-table name (KoraTable)
+    Value: !Ref KoraTable
+
+  QueueUrl:
+    Description: SQS Queue URL (OrderIngestQueue)
+    Value: !Ref OrderIngestQueue
+
+  StateMachineArn:
+    Description: Step Functions Standard State Machine ARN (RescueStateMachine)
+    Value: !Ref RescueStateMachine
