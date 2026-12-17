@@ -1,0 +1,1595 @@
+{
+  "dataset_version": "1.0.0",
+  "service": "kora-aws",
+  "currency": "INR",
+  "generated_at": "2026-12-17T09:53:00+05:30",
+  "corridors": [
+    {
+      "hub_id": "HUB-DDN-01",
+      "hub_name": "Dehradun Rajpur Road Hub",
+      "city": "Dehradun",
+      "pincode": "248001",
+      "corridor_name": "Dehradun Valley & Rajpur Road Corridor",
+      "default_visibility_meters": 220,
+      "default_fog_severity": "MODERATE_FOG"
+    },
+    {
+      "hub_id": "HUB-MSR-01",
+      "hub_name": "Mussoorie Library Chowk Micro-Hub",
+      "city": "Mussoorie",
+      "pincode": "248179",
+      "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+      "default_visibility_meters": 65,
+      "default_fog_severity": "DENSE_FOG"
+    },
+    {
+      "hub_id": "HUB-RKS-01",
+      "hub_name": "Rishikesh Tapovan Hub",
+      "city": "Rishikesh",
+      "pincode": "249201",
+      "corridor_name": "Rishikesh Ganga Valley & Tapovan Corridor",
+      "default_visibility_meters": 140,
+      "default_fog_severity": "MODERATE_FOG"
+    },
+    {
+      "hub_id": "HUB-DEL-01",
+      "hub_name": "New Delhi Connaught Place Hub",
+      "city": "Delhi-NCR",
+      "pincode": "110001",
+      "corridor_name": "Central Delhi Connaught Place & Paharganj Corridor",
+      "default_visibility_meters": 95,
+      "default_fog_severity": "DENSE_FOG"
+    }
+  ],
+  "orders": [
+    {
+      "order_id": "ord_msr_20261217_001",
+      "external_order_id": "KORA-ORD-2026-0001",
+      "hub_id": "HUB-MSR-01",
+      "city": "Mussoorie",
+      "pincode": "248179",
+      "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+      "customer": {
+        "name": "Rohan Bisht",
+        "phone_masked": "+91-98XXXXXX14"
+      },
+      "raw_address": "Near Jharipani water tank, red gate, call bhaiya",
+      "items": [
+        {
+          "sku": "WIN-THM-014",
+          "name": "Merino Blend Thermal Top & Bottom Set",
+          "qty": 1,
+          "unit_price_inr": 1199
+        }
+      ],
+      "order_value_inr": 1199,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 1199,
+      "status": "RESCUE_PENDING",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 91,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 88,
+        "fog_disruption_score": 94,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "NO_HOUSE_OR_FLAT_NUMBER",
+          "CALL_ON_ARRIVAL_DEPENDENCY",
+          "DENSE_FOG_CORRIDOR",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Jharipani water tank (red gate)",
+        "estimated_rto_cost_inr": 215
+      },
+      "geo": {
+        "initial_lat": 30.4368,
+        "initial_lng": 78.0812,
+        "geocode_confidence": 0.31,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_msr_8a91f02c",
+        "link_sent_at": "2026-12-17T06:15:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T06:10:12+05:30",
+      "updated_at": "2026-12-17T06:15:00+05:30"
+    },
+    {
+      "order_id": "ord_msr_20261217_002",
+      "external_order_id": "KORA-ORD-2026-0002",
+      "hub_id": "HUB-MSR-01",
+      "city": "Mussoorie",
+      "pincode": "248179",
+      "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+      "customer": {
+        "name": "Kavita Joshi",
+        "phone_masked": "+91-97XXXXXX32"
+      },
+      "raw_address": "Landour bakehouse se neeche wali gali, green tin roof ke paas",
+      "items": [
+        {
+          "sku": "WIN-ACC-008",
+          "name": "Kashmiri Wool Neck Warmer & Gloves Duo",
+          "qty": 1,
+          "unit_price_inr": 749
+        }
+      ],
+      "order_value_inr": 749,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 749,
+      "status": "RISK_FLAGGED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "WOOCOMMERCE",
+      "risk_assessment": {
+        "rto_risk_score": 86,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 85,
+        "fog_disruption_score": 90,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "STEEP_GALI_ACCESS",
+          "DENSE_FOG_CORRIDOR",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Landour Bakehouse (green tin roof)",
+        "estimated_rto_cost_inr": 195
+      },
+      "geo": {
+        "initial_lat": 30.4614,
+        "initial_lng": 78.0973,
+        "geocode_confidence": 0.36,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_msr_4d12e90b",
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T06:22:40+05:30",
+      "updated_at": "2026-12-17T06:22:45+05:30"
+    },
+    {
+      "order_id": "ord_msr_20261217_003",
+      "external_order_id": "KORA-ORD-2026-0003",
+      "hub_id": "HUB-MSR-01",
+      "city": "Mussoorie",
+      "pincode": "248179",
+      "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+      "customer": {
+        "name": "Meera Thapa",
+        "phone_masked": "+91-94XXXXXX77"
+      },
+      "raw_address": "Library Chowk, Savoy hotel parking gate ke saamne, chai tapri ke paas",
+      "items": [
+        {
+          "sku": "WIN-CAP-019",
+          "name": "Thermal Insulated Fleece Balaclava & Socks Pack",
+          "qty": 1,
+          "unit_price_inr": 949
+        }
+      ],
+      "order_value_inr": 949,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "RESCUE_CONFIRMED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 19,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 15,
+        "fog_disruption_score": 32,
+        "risk_factors": [
+          "CUSTOMER_PIN_VERIFIED",
+          "FOG_SAFE_SLOT_LOCKED"
+        ],
+        "extracted_landmark": "Savoy Hotel parking gate chai tapri",
+        "estimated_rto_cost_inr": 200
+      },
+      "geo": {
+        "initial_lat": 30.4579,
+        "initial_lng": 78.0631,
+        "geocode_confidence": 0.44,
+        "pinned_lat": 30.45912,
+        "pinned_lng": 78.06431,
+        "landmark_note": "Savoy Hotel parking gate chai tapri ke saamne",
+        "pin_source": "CUSTOMER_PIN"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_msr_7c31b41e",
+        "link_sent_at": "2026-12-17T06:28:00+05:30",
+        "confirmed_at": "2026-12-17T06:54:12+05:30",
+        "locked_slot_id": "SLOT-2026-12-18-MIDDAY",
+        "locked_slot_window_ist": "11:00-13:00",
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 200
+      },
+      "created_at": "2026-12-17T06:26:05+05:30",
+      "updated_at": "2026-12-17T06:54:12+05:30"
+    },
+    {
+      "order_id": "ord_msr_20261217_004",
+      "external_order_id": "KORA-ORD-2026-0004",
+      "hub_id": "HUB-MSR-01",
+      "city": "Mussoorie",
+      "pincode": "248179",
+      "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+      "customer": {
+        "name": "Siddharth Nautiyal",
+        "phone_masked": "+91-99XXXXXX58"
+      },
+      "raw_address": "Picture Palace taxi stand piche, Shastri cottage ke bagal wala rasta",
+      "items": [
+        {
+          "sku": "WIN-HTR-003",
+          "name": "Ceramic Fan Room Heater 1200W",
+          "qty": 1,
+          "unit_price_inr": 1399
+        }
+      ],
+      "order_value_inr": 1399,
+      "payment_mode": "COD",
+      "payment_intent": "UPI_ON_DELIVERY",
+      "cod_amount_due_inr": 1369,
+      "status": "RESCUE_CONFIRMED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "CUSTOM_D2C",
+      "risk_assessment": {
+        "rto_risk_score": 22,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 18,
+        "fog_disruption_score": 35,
+        "risk_factors": [
+          "CUSTOMER_PIN_VERIFIED",
+          "FOG_SAFE_SLOT_LOCKED",
+          "COD_TO_UPI_COMMITTED"
+        ],
+        "extracted_landmark": "Picture Palace taxi stand / Shastri cottage",
+        "estimated_rto_cost_inr": 230
+      },
+      "geo": {
+        "initial_lat": 30.4534,
+        "initial_lng": 78.0819,
+        "geocode_confidence": 0.39,
+        "pinned_lat": 30.45418,
+        "pinned_lng": 78.08264,
+        "landmark_note": "Shastri cottage wooden stairs behind Picture Palace stand",
+        "pin_source": "CUSTOMER_PIN"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_msr_2e55a19d",
+        "link_sent_at": "2026-12-17T06:35:00+05:30",
+        "confirmed_at": "2026-12-17T07:11:40+05:30",
+        "locked_slot_id": "SLOT-2026-12-18-AFTERNOON",
+        "locked_slot_window_ist": "13:30-15:30",
+        "upi_converted": true,
+        "estimated_rto_saved_inr": 230
+      },
+      "created_at": "2026-12-17T06:31:18+05:30",
+      "updated_at": "2026-12-17T07:11:40+05:30"
+    },
+    {
+      "order_id": "ord_msr_20261217_005",
+      "external_order_id": "KORA-ORD-2026-0005",
+      "hub_id": "HUB-MSR-01",
+      "city": "Mussoorie",
+      "pincode": "248179",
+      "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+      "customer": {
+        "name": "Priya Rana",
+        "phone_masked": "+91-96XXXXXX81"
+      },
+      "raw_address": "Barlowganj chowk, SBI ATM wali building ke upar 2nd floor, bell kharab hai",
+      "items": [
+        {
+          "sku": "WIN-BAG-011",
+          "name": "Electric Hot Water Bag + Cozy Woolen Socks",
+          "qty": 1,
+          "unit_price_inr": 649
+        }
+      ],
+      "order_value_inr": 649,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 649,
+      "status": "RESCUE_PENDING",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 84,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 76,
+        "fog_disruption_score": 92,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "BROKEN_DOORBELL_CALL_REQUIRED",
+          "DENSE_FOG_CORRIDOR",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Barlowganj chowk SBI ATM building",
+        "estimated_rto_cost_inr": 190
+      },
+      "geo": {
+        "initial_lat": 30.4432,
+        "initial_lng": 78.0885,
+        "geocode_confidence": 0.49,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_msr_9b08f34a",
+        "link_sent_at": "2026-12-17T06:45:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T06:40:09+05:30",
+      "updated_at": "2026-12-17T06:45:00+05:30"
+    },
+    {
+      "order_id": "ord_msr_20261217_006",
+      "external_order_id": "KORA-ORD-2026-0006",
+      "hub_id": "HUB-MSR-01",
+      "city": "Mussoorie",
+      "pincode": "248179",
+      "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+      "customer": {
+        "name": "Devendra Pun",
+        "phone_masked": "+91-95XXXXXX03"
+      },
+      "raw_address": "Camels Back Road, sunset bench se pehle, wooden gate par call karo",
+      "items": [
+        {
+          "sku": "WIN-JKT-027",
+          "name": "Windproof Puffer Half-Jacket",
+          "qty": 1,
+          "unit_price_inr": 1099
+        }
+      ],
+      "order_value_inr": 1099,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 1099,
+      "status": "NDR_HELD",
+      "promised_delivery_date": "2026-12-17",
+      "source_channel": "WOOCOMMERCE",
+      "risk_assessment": {
+        "rto_risk_score": 93,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 90,
+        "fog_disruption_score": 96,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "NO_HOUSE_OR_FLAT_NUMBER",
+          "PRIOR_FOG_ATTEMPT_HELD",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Camels Back Road sunset bench",
+        "estimated_rto_cost_inr": 220
+      },
+      "geo": {
+        "initial_lat": 30.4602,
+        "initial_lng": 78.0694,
+        "geocode_confidence": 0.28,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_msr_6f77c21b",
+        "link_sent_at": "2026-12-17T07:20:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-16T21:14:00+05:30",
+      "updated_at": "2026-12-17T07:20:00+05:30"
+    },
+    {
+      "order_id": "ord_msr_20261217_007",
+      "external_order_id": "KORA-ORD-2026-0007",
+      "hub_id": "HUB-MSR-01",
+      "city": "Mussoorie",
+      "pincode": "248179",
+      "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+      "customer": {
+        "name": "Nisha Rawat",
+        "phone_masked": "+91-98XXXXXX66"
+      },
+      "raw_address": "House 14, Kulri Bazaar Main Road, Opposite Clock Tower Pharmacy, Mussoorie",
+      "items": [
+        {
+          "sku": "WIN-FLK-005",
+          "name": "Stainless Vacuum Insulated Flask 1L",
+          "qty": 1,
+          "unit_price_inr": 599
+        }
+      ],
+      "order_value_inr": 599,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "DISPATCH_READY",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "CUSTOM_D2C",
+      "risk_assessment": {
+        "rto_risk_score": 24,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 14,
+        "fog_disruption_score": 45,
+        "risk_factors": [
+          "STRUCTURED_HOUSE_NUMBER",
+          "PREPAID_VERIFIED"
+        ],
+        "extracted_landmark": "Clock Tower Pharmacy Kulri Bazaar",
+        "estimated_rto_cost_inr": 175
+      },
+      "geo": {
+        "initial_lat": 30.4561,
+        "initial_lng": 78.0752,
+        "geocode_confidence": 0.91,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": false,
+        "rescue_token": null,
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T06:50:11+05:30",
+      "updated_at": "2026-12-17T06:50:15+05:30"
+    },
+    {
+      "order_id": "ord_ddn_20261217_008",
+      "external_order_id": "KORA-ORD-2026-0008",
+      "hub_id": "HUB-DDN-01",
+      "city": "Dehradun",
+      "pincode": "248001",
+      "corridor_name": "Dehradun Valley & Rajpur Road Corridor",
+      "customer": {
+        "name": "Ananya Negi",
+        "phone_masked": "+91-97XXXXXX42"
+      },
+      "raw_address": "Flat 304, Doon Valley Residency, Sahastradhara Road, Dehradun",
+      "items": [
+        {
+          "sku": "WIN-FLC-022",
+          "name": "Sherpa Lined Fleece Zip Hoodie",
+          "qty": 1,
+          "unit_price_inr": 899
+        }
+      ],
+      "order_value_inr": 899,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "DISPATCH_READY",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "CUSTOM_D2C",
+      "risk_assessment": {
+        "rto_risk_score": 18,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 10,
+        "fog_disruption_score": 30,
+        "risk_factors": [
+          "STRUCTURED_APARTMENT_ADDRESS",
+          "PREPAID_VERIFIED"
+        ],
+        "extracted_landmark": "Doon Valley Residency Sahastradhara Road",
+        "estimated_rto_cost_inr": 170
+      },
+      "geo": {
+        "initial_lat": 30.3519,
+        "initial_lng": 78.0811,
+        "geocode_confidence": 0.94,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": false,
+        "rescue_token": null,
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T06:58:21+05:30",
+      "updated_at": "2026-12-17T06:58:25+05:30"
+    },
+    {
+      "order_id": "ord_ddn_20261217_009",
+      "external_order_id": "KORA-ORD-2026-0009",
+      "hub_id": "HUB-DDN-01",
+      "city": "Dehradun",
+      "pincode": "248001",
+      "corridor_name": "Dehradun Valley & Rajpur Road Corridor",
+      "customer": {
+        "name": "Amitabh Semwal",
+        "phone_masked": "+91-93XXXXXX21"
+      },
+      "raw_address": "Rajpur Road, Jakhan chowk ke paas Reliance Mart wali gali mein andar, yellow gate",
+      "items": [
+        {
+          "sku": "WIN-KTL-009",
+          "name": "Portable Electric Kettle 1.5L & Tea Infuser",
+          "qty": 1,
+          "unit_price_inr": 1249
+        }
+      ],
+      "order_value_inr": 1249,
+      "payment_mode": "COD",
+      "payment_intent": "UPI_ON_DELIVERY",
+      "cod_amount_due_inr": 1219,
+      "status": "DELIVERED",
+      "promised_delivery_date": "2026-12-17",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 15,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 12,
+        "fog_disruption_score": 20,
+        "risk_factors": [
+          "CUSTOMER_PIN_VERIFIED",
+          "COD_TO_UPI_COMMITTED"
+        ],
+        "extracted_landmark": "Jakhan chowk Reliance Mart lane (yellow gate)",
+        "estimated_rto_cost_inr": 205
+      },
+      "geo": {
+        "initial_lat": 30.3621,
+        "initial_lng": 78.0672,
+        "geocode_confidence": 0.42,
+        "pinned_lat": 30.36304,
+        "pinned_lng": 78.06819,
+        "landmark_note": "4th house inside Reliance Mart lane, yellow iron gate",
+        "pin_source": "CUSTOMER_PIN"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_ddn_1a44c80f",
+        "link_sent_at": "2026-12-17T06:05:00+05:30",
+        "confirmed_at": "2026-12-17T06:24:10+05:30",
+        "locked_slot_id": "SLOT-2026-12-17-MORNING-SAFE",
+        "locked_slot_window_ist": "10:30-12:30",
+        "upi_converted": true,
+        "estimated_rto_saved_inr": 205
+      },
+      "created_at": "2026-12-16T22:12:00+05:30",
+      "updated_at": "2026-12-17T09:41:00+05:30"
+    },
+    {
+      "order_id": "ord_ddn_20261217_010",
+      "external_order_id": "KORA-ORD-2026-0010",
+      "hub_id": "HUB-DDN-01",
+      "city": "Dehradun",
+      "pincode": "248001",
+      "corridor_name": "Dehradun Valley & Rajpur Road Corridor",
+      "customer": {
+        "name": "Pooja Kukreti",
+        "phone_masked": "+91-98XXXXXX55"
+      },
+      "raw_address": "Paltan Bazaar, Ghanta Ghar se 200m, mandir ke piche wali dukaan, Verma ji ko de dena",
+      "items": [
+        {
+          "sku": "WIN-SKN-031",
+          "name": "Shea & Almond Winter Body Butter Twin Pack",
+          "qty": 1,
+          "unit_price_inr": 549
+        }
+      ],
+      "order_value_inr": 549,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 549,
+      "status": "RESCUE_PENDING",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 79,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 84,
+        "fog_disruption_score": 68,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "THIRD_PARTY_HANDOFF_RISK",
+          "NO_SHOP_NUMBER",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Ghanta Ghar Paltan Bazaar mandir lane",
+        "estimated_rto_cost_inr": 180
+      },
+      "geo": {
+        "initial_lat": 30.3248,
+        "initial_lng": 78.0419,
+        "geocode_confidence": 0.35,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_ddn_5b29e73c",
+        "link_sent_at": "2026-12-17T07:05:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T07:01:33+05:30",
+      "updated_at": "2026-12-17T07:05:00+05:30"
+    },
+    {
+      "order_id": "ord_ddn_20261217_011",
+      "external_order_id": "KORA-ORD-2026-0011",
+      "hub_id": "HUB-DDN-01",
+      "city": "Dehradun",
+      "pincode": "248001",
+      "corridor_name": "Dehradun Valley & Rajpur Road Corridor",
+      "customer": {
+        "name": "Harshvardhan Gusain",
+        "phone_masked": "+91-91XXXXXX87"
+      },
+      "raw_address": "Dalanwala, Cross Road mall ke piche, neem ped ke neeche, guard ko pakda dena",
+      "items": [
+        {
+          "sku": "WIN-BLK-004",
+          "name": "Heavyweight Polar Fleece Blanket King Size",
+          "qty": 1,
+          "unit_price_inr": 1449
+        }
+      ],
+      "order_value_inr": 1449,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "OUT_FOR_DELIVERY",
+      "promised_delivery_date": "2026-12-17",
+      "source_channel": "CUSTOM_D2C",
+      "risk_assessment": {
+        "rto_risk_score": 34,
+        "risk_tier": "MEDIUM",
+        "address_ambiguity_score": 48,
+        "fog_disruption_score": 25,
+        "risk_factors": [
+          "LANDMARK_ONLY_NO_PLOT_NO",
+          "PREPAID_VERIFIED"
+        ],
+        "extracted_landmark": "Cross Road Mall Dalanwala rear lane",
+        "estimated_rto_cost_inr": 210
+      },
+      "geo": {
+        "initial_lat": 30.3285,
+        "initial_lng": 78.0573,
+        "geocode_confidence": 0.67,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": false,
+        "rescue_token": null,
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-16T20:15:00+05:30",
+      "updated_at": "2026-12-17T09:10:00+05:30"
+    },
+    {
+      "order_id": "ord_ddn_20261217_012",
+      "external_order_id": "KORA-ORD-2026-0012",
+      "hub_id": "HUB-DDN-01",
+      "city": "Dehradun",
+      "pincode": "248001",
+      "corridor_name": "Dehradun Valley & Rajpur Road Corridor",
+      "customer": {
+        "name": "Tanvi Dobhal",
+        "phone_masked": "+91-97XXXXXX19"
+      },
+      "raw_address": "Clement Town, Buddha Temple road par momo stall ke saamne wali lane, 3rd makan",
+      "items": [
+        {
+          "sku": "WIN-SWT-016",
+          "name": "Knitted Cable Sweater Olive",
+          "qty": 1,
+          "unit_price_inr": 799
+        }
+      ],
+      "order_value_inr": 799,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 799,
+      "status": "RESCUE_PENDING",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "WOOCOMMERCE",
+      "risk_assessment": {
+        "rto_risk_score": 82,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 86,
+        "fog_disruption_score": 72,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "TEMPORARY_STREET_STALL_REF",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Buddha Temple road momo stall lane",
+        "estimated_rto_cost_inr": 185
+      },
+      "geo": {
+        "initial_lat": 30.2649,
+        "initial_lng": 77.9974,
+        "geocode_confidence": 0.34,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_ddn_3d62a91e",
+        "link_sent_at": "2026-12-17T07:18:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T07:14:02+05:30",
+      "updated_at": "2026-12-17T07:18:00+05:30"
+    },
+    {
+      "order_id": "ord_ddn_20261217_013",
+      "external_order_id": "KORA-ORD-2026-0013",
+      "hub_id": "HUB-DDN-01",
+      "city": "Dehradun",
+      "pincode": "248001",
+      "corridor_name": "Dehradun Valley & Rajpur Road Corridor",
+      "customer": {
+        "name": "Rajat Khanduri",
+        "phone_masked": "+91-94XXXXXX09"
+      },
+      "raw_address": "EC Road, Survey Chowk signal ke paas, Gupta medical ke bagal mein basement gate",
+      "items": [
+        {
+          "sku": "WIN-WRM-021",
+          "name": "Rechargeable Hand Warmer Powerbank",
+          "qty": 1,
+          "unit_price_inr": 480
+        }
+      ],
+      "order_value_inr": 480,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 480,
+      "status": "RISK_FLAGGED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "MANUAL_CSV",
+      "risk_assessment": {
+        "rto_risk_score": 68,
+        "risk_tier": "HIGH",
+        "address_ambiguity_score": 70,
+        "fog_disruption_score": 62,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "BASEMENT_ACCESS_LOW_SIGNAL",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Survey Chowk Gupta medical",
+        "estimated_rto_cost_inr": 165
+      },
+      "geo": {
+        "initial_lat": 30.3263,
+        "initial_lng": 78.0512,
+        "geocode_confidence": 0.56,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_ddn_8e10d44b",
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T07:25:19+05:30",
+      "updated_at": "2026-12-17T07:25:22+05:30"
+    },
+    {
+      "order_id": "ord_ddn_20261217_014",
+      "external_order_id": "KORA-ORD-2026-0014",
+      "hub_id": "HUB-DDN-01",
+      "city": "Dehradun",
+      "pincode": "248001",
+      "corridor_name": "Dehradun Valley & Rajpur Road Corridor",
+      "customer": {
+        "name": "Shreya Bahuguna",
+        "phone_masked": "+91-98XXXXXX90"
+      },
+      "raw_address": "Vasant Vihar Phase 2, park ke kone wala corner house, safed car khadi hogi",
+      "items": [
+        {
+          "sku": "WIN-BOT-012",
+          "name": "Waterproof Thermal Snow Boots Liner & Socks",
+          "qty": 1,
+          "unit_price_inr": 1049
+        }
+      ],
+      "order_value_inr": 1049,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "RESCUE_CONFIRMED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 16,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 12,
+        "fog_disruption_score": 25,
+        "risk_factors": [
+          "CUSTOMER_PIN_VERIFIED",
+          "FOG_SAFE_SLOT_LOCKED"
+        ],
+        "extracted_landmark": "Vasant Vihar Phase 2 corner park",
+        "estimated_rto_cost_inr": 175
+      },
+      "geo": {
+        "initial_lat": 30.3198,
+        "initial_lng": 78.0068,
+        "geocode_confidence": 0.41,
+        "pinned_lat": 30.32045,
+        "pinned_lng": 78.00791,
+        "landmark_note": "Corner plot facing Vasant Vihar Phase 2 central park gate",
+        "pin_source": "CUSTOMER_PIN"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_ddn_9c71f02a",
+        "link_sent_at": "2026-12-17T07:32:00+05:30",
+        "confirmed_at": "2026-12-17T08:04:19+05:30",
+        "locked_slot_id": "SLOT-2026-12-18-MIDDAY",
+        "locked_slot_window_ist": "11:00-13:00",
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 175
+      },
+      "created_at": "2026-12-17T07:30:05+05:30",
+      "updated_at": "2026-12-17T08:04:19+05:30"
+    },
+    {
+      "order_id": "ord_rks_20261217_015",
+      "external_order_id": "KORA-ORD-2026-0015",
+      "hub_id": "HUB-RKS-01",
+      "city": "Rishikesh",
+      "pincode": "249201",
+      "corridor_name": "Rishikesh Ganga Valley & Tapovan Corridor",
+      "customer": {
+        "name": "Varun Gairola",
+        "phone_masked": "+91-97XXXXXX61"
+      },
+      "raw_address": "Tapovan, Laxman Jhula bridge se pehle German Bakery wali gali, neela gate",
+      "items": [
+        {
+          "sku": "WIN-SHW-007",
+          "name": "Merino Travel Shawl & Knit Beanie Combo",
+          "qty": 1,
+          "unit_price_inr": 1149
+        }
+      ],
+      "order_value_inr": 1149,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 1149,
+      "status": "RESCUE_PENDING",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 85,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 87,
+        "fog_disruption_score": 82,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "PEDESTRIAN_ONLY_LANE",
+          "RIVER_MIST_CORRIDOR",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Tapovan German Bakery lane (neela gate)",
+        "estimated_rto_cost_inr": 195
+      },
+      "geo": {
+        "initial_lat": 30.1289,
+        "initial_lng": 78.3271,
+        "geocode_confidence": 0.33,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_rks_6a82b15d",
+        "link_sent_at": "2026-12-17T07:45:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T07:41:14+05:30",
+      "updated_at": "2026-12-17T07:45:00+05:30"
+    },
+    {
+      "order_id": "ord_rks_20261217_016",
+      "external_order_id": "KORA-ORD-2026-0016",
+      "hub_id": "HUB-RKS-01",
+      "city": "Rishikesh",
+      "pincode": "249201",
+      "corridor_name": "Rishikesh Ganga Valley & Tapovan Corridor",
+      "customer": {
+        "name": "Garima Uniyal",
+        "phone_masked": "+91-99XXXXXX28"
+      },
+      "raw_address": "Muni Ki Reti, Kailash Gate chowki ke piche, ghat wale raste par call karna",
+      "items": [
+        {
+          "sku": "WIN-LEG-018",
+          "name": "Thermal Yoga Leggings Winter Fleece",
+          "qty": 1,
+          "unit_price_inr": 699
+        }
+      ],
+      "order_value_inr": 699,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 699,
+      "status": "RISK_FLAGGED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "WOOCOMMERCE",
+      "risk_assessment": {
+        "rto_risk_score": 72,
+        "risk_tier": "HIGH",
+        "address_ambiguity_score": 74,
+        "fog_disruption_score": 70,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "CALL_ON_ARRIVAL_DEPENDENCY",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Kailash Gate chowki ghat road",
+        "estimated_rto_cost_inr": 175
+      },
+      "geo": {
+        "initial_lat": 30.1194,
+        "initial_lng": 78.3082,
+        "geocode_confidence": 0.48,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_rks_2f49c83a",
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T07:50:22+05:30",
+      "updated_at": "2026-12-17T07:50:25+05:30"
+    },
+    {
+      "order_id": "ord_rks_20261217_017",
+      "external_order_id": "KORA-ORD-2026-0017",
+      "hub_id": "HUB-RKS-01",
+      "city": "Rishikesh",
+      "pincode": "249201",
+      "corridor_name": "Rishikesh Ganga Valley & Tapovan Corridor",
+      "customer": {
+        "name": "Abhishek Sharma",
+        "phone_masked": "+91-96XXXXXX40"
+      },
+      "raw_address": "Triveni Ghat road, halwai ki dukaan ke upar wala kamra, seedhi chadh ke aana",
+      "items": [
+        {
+          "sku": "WIN-SCK-002",
+          "name": "Pack of 4 Woollen Ankle & Calf Socks",
+          "qty": 1,
+          "unit_price_inr": 450
+        }
+      ],
+      "order_value_inr": 450,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 450,
+      "status": "NDR_HELD",
+      "promised_delivery_date": "2026-12-17",
+      "source_channel": "CUSTOM_D2C",
+      "risk_assessment": {
+        "rto_risk_score": 88,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 91,
+        "fog_disruption_score": 80,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "NO_HOUSE_OR_FLAT_NUMBER",
+          "PRIOR_FOG_ATTEMPT_HELD",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Triveni Ghat road halwai shop",
+        "estimated_rto_cost_inr": 165
+      },
+      "geo": {
+        "initial_lat": 30.1041,
+        "initial_lng": 78.2967,
+        "geocode_confidence": 0.29,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_rks_7d04e61c",
+        "link_sent_at": "2026-12-17T08:05:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-16T19:45:00+05:30",
+      "updated_at": "2026-12-17T08:05:00+05:30"
+    },
+    {
+      "order_id": "ord_rks_20261217_018",
+      "external_order_id": "KORA-ORD-2026-0018",
+      "hub_id": "HUB-RKS-01",
+      "city": "Rishikesh",
+      "pincode": "249201",
+      "corridor_name": "Rishikesh Ganga Valley & Tapovan Corridor",
+      "customer": {
+        "name": "Nidhi Petwal",
+        "phone_masked": "+91-94XXXXXX12"
+      },
+      "raw_address": "AIIMS Rishikesh gate 2 ke saamne, auto stand ke paas medical store par rakhwana",
+      "items": [
+        {
+          "sku": "WIN-VPR-010",
+          "name": "Herbal Steam Inhaler & Vaporizer Kit",
+          "qty": 1,
+          "unit_price_inr": 849
+        }
+      ],
+      "order_value_inr": 849,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "RESCUE_CONFIRMED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 21,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 16,
+        "fog_disruption_score": 28,
+        "risk_factors": [
+          "CUSTOMER_PIN_VERIFIED",
+          "FOG_SAFE_SLOT_LOCKED"
+        ],
+        "extracted_landmark": "AIIMS Rishikesh Gate 2 medical store",
+        "estimated_rto_cost_inr": 180
+      },
+      "geo": {
+        "initial_lat": 30.0772,
+        "initial_lng": 78.2856,
+        "geocode_confidence": 0.62,
+        "pinned_lat": 30.07814,
+        "pinned_lng": 78.28648,
+        "landmark_note": "Shiva Medicals opposite AIIMS Gate 2 auto stand",
+        "pin_source": "CUSTOMER_PIN"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_rks_4c93a50e",
+        "link_sent_at": "2026-12-17T08:12:00+05:30",
+        "confirmed_at": "2026-12-17T08:40:05+05:30",
+        "locked_slot_id": "SLOT-2026-12-18-MIDDAY",
+        "locked_slot_window_ist": "11:00-13:00",
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 180
+      },
+      "created_at": "2026-12-17T08:09:44+05:30",
+      "updated_at": "2026-12-17T08:40:05+05:30"
+    },
+    {
+      "order_id": "ord_rks_20261217_019",
+      "external_order_id": "KORA-ORD-2026-0019",
+      "hub_id": "HUB-RKS-01",
+      "city": "Rishikesh",
+      "pincode": "249201",
+      "corridor_name": "Rishikesh Ganga Valley & Tapovan Corridor",
+      "customer": {
+        "name": "Gaurav Saklani",
+        "phone_masked": "+91-98XXXXXX73"
+      },
+      "raw_address": "Block B-12, Ganga Vatika Apartments, Virbhadra Road, Rishikesh",
+      "items": [
+        {
+          "sku": "WIN-CMF-025",
+          "name": "Quilted Microfiber Winter Comforter Single",
+          "qty": 1,
+          "unit_price_inr": 1299
+        }
+      ],
+      "order_value_inr": 1299,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "DELIVERED",
+      "promised_delivery_date": "2026-12-17",
+      "source_channel": "CUSTOM_D2C",
+      "risk_assessment": {
+        "rto_risk_score": 12,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 8,
+        "fog_disruption_score": 18,
+        "risk_factors": [
+          "STRUCTURED_APARTMENT_ADDRESS",
+          "PREPAID_VERIFIED"
+        ],
+        "extracted_landmark": "Ganga Vatika Apartments Virbhadra Road",
+        "estimated_rto_cost_inr": 195
+      },
+      "geo": {
+        "initial_lat": 30.0884,
+        "initial_lng": 78.2889,
+        "geocode_confidence": 0.96,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": false,
+        "rescue_token": null,
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-16T18:30:00+05:30",
+      "updated_at": "2026-12-17T09:22:15+05:30"
+    },
+    {
+      "order_id": "ord_del_20261217_020",
+      "external_order_id": "KORA-ORD-2026-0020",
+      "hub_id": "HUB-DEL-01",
+      "city": "Delhi-NCR",
+      "pincode": "110001",
+      "corridor_name": "Central Delhi Connaught Place & Paharganj Corridor",
+      "customer": {
+        "name": "Aarav Malhotra",
+        "phone_masked": "+91-98XXXXXX01"
+      },
+      "raw_address": "Connaught Place Outer Circle, Block M piche service lane, paan wale ke paas call bhaiya",
+      "items": [
+        {
+          "sku": "WIN-HTR-015",
+          "name": "Dual-Mode Quartz Room Heater 800W",
+          "qty": 1,
+          "unit_price_inr": 1499
+        }
+      ],
+      "order_value_inr": 1499,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 1499,
+      "status": "RESCUE_PENDING",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 89,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 83,
+        "fog_disruption_score": 91,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "SERVICE_LANE_AMBIGUITY",
+          "DENSE_FOG_CORRIDOR",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "CP Block M rear service lane",
+        "estimated_rto_cost_inr": 235
+      },
+      "geo": {
+        "initial_lat": 28.6328,
+        "initial_lng": 77.2226,
+        "geocode_confidence": 0.43,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_del_3e81f47a",
+        "link_sent_at": "2026-12-17T08:25:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T08:20:10+05:30",
+      "updated_at": "2026-12-17T08:25:00+05:30"
+    },
+    {
+      "order_id": "ord_del_20261217_021",
+      "external_order_id": "KORA-ORD-2026-0021",
+      "hub_id": "HUB-DEL-01",
+      "city": "Delhi-NCR",
+      "pincode": "110001",
+      "corridor_name": "Central Delhi Connaught Place & Paharganj Corridor",
+      "customer": {
+        "name": "Ritika Kapoor",
+        "phone_masked": "+91-99XXXXXX45"
+      },
+      "raw_address": "Paharganj Main Bazaar, 6 Tooti Chowk se andar gali mein, Hotel Taj ke bagal wali building",
+      "items": [
+        {
+          "sku": "WIN-MSK-030",
+          "name": "Anti-Smog N99 Winter Mask & Muffler Set",
+          "qty": 1,
+          "unit_price_inr": 999
+        }
+      ],
+      "order_value_inr": 999,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 999,
+      "status": "RISK_FLAGGED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "WOOCOMMERCE",
+      "risk_assessment": {
+        "rto_risk_score": 74,
+        "risk_tier": "HIGH",
+        "address_ambiguity_score": 79,
+        "fog_disruption_score": 68,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "CONGESTED_BYLANE_ACCESS",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "6 Tooti Chowk Paharganj lane",
+        "estimated_rto_cost_inr": 195
+      },
+      "geo": {
+        "initial_lat": 28.6416,
+        "initial_lng": 77.2123,
+        "geocode_confidence": 0.46,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_del_9a52c18d",
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T08:31:55+05:30",
+      "updated_at": "2026-12-17T08:31:59+05:30"
+    },
+    {
+      "order_id": "ord_del_20261217_022",
+      "external_order_id": "KORA-ORD-2026-0022",
+      "hub_id": "HUB-DEL-01",
+      "city": "Delhi-NCR",
+      "pincode": "110001",
+      "corridor_name": "Central Delhi Connaught Place & Paharganj Corridor",
+      "customer": {
+        "name": "Manish Bansal",
+        "phone_masked": "+91-97XXXXXX88"
+      },
+      "raw_address": "Bengali Market gol chakkar ke paas, Nathu sweets wali lane, green shutter gate",
+      "items": [
+        {
+          "sku": "WIN-LCH-006",
+          "name": "Insulated Electric Lunch Box Steel 3-Tier",
+          "qty": 1,
+          "unit_price_inr": 1125
+        }
+      ],
+      "order_value_inr": 1125,
+      "payment_mode": "COD",
+      "payment_intent": "UPI_ON_DELIVERY",
+      "cod_amount_due_inr": 1095,
+      "status": "RESCUE_CONFIRMED",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "CUSTOM_D2C",
+      "risk_assessment": {
+        "rto_risk_score": 17,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 14,
+        "fog_disruption_score": 24,
+        "risk_factors": [
+          "CUSTOMER_PIN_VERIFIED",
+          "FOG_SAFE_SLOT_LOCKED",
+          "COD_TO_UPI_COMMITTED"
+        ],
+        "extracted_landmark": "Bengali Market Nathu Sweets lane",
+        "estimated_rto_cost_inr": 190
+      },
+      "geo": {
+        "initial_lat": 28.6295,
+        "initial_lng": 77.2321,
+        "geocode_confidence": 0.51,
+        "pinned_lat": 28.62998,
+        "pinned_lng": 77.23287,
+        "landmark_note": "Green shutter office gate 20m right of Nathu Sweets",
+        "pin_source": "CUSTOMER_PIN"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_del_5d14b76e",
+        "link_sent_at": "2026-12-17T08:40:00+05:30",
+        "confirmed_at": "2026-12-17T09:02:34+05:30",
+        "locked_slot_id": "SLOT-2026-12-18-MIDDAY",
+        "locked_slot_window_ist": "11:00-13:00",
+        "upi_converted": true,
+        "estimated_rto_saved_inr": 190
+      },
+      "created_at": "2026-12-17T08:38:12+05:30",
+      "updated_at": "2026-12-17T09:02:34+05:30"
+    },
+    {
+      "order_id": "ord_del_20261217_023",
+      "external_order_id": "KORA-ORD-2026-0023",
+      "hub_id": "HUB-DEL-01",
+      "city": "Delhi-NCR",
+      "pincode": "110001",
+      "corridor_name": "Central Delhi Connaught Place & Paharganj Corridor",
+      "customer": {
+        "name": "Sunita Verma",
+        "phone_masked": "+91-93XXXXXX50"
+      },
+      "raw_address": "Gole Market, Kali Bari Marg, quarter no. 42 ke saamne wala block, park gate par milunga",
+      "items": [
+        {
+          "sku": "WIN-SWT-024",
+          "name": "Cotton Fleece Sweatshirt Charcoal",
+          "qty": 1,
+          "unit_price_inr": 675
+        }
+      ],
+      "order_value_inr": 675,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "OUT_FOR_DELIVERY",
+      "promised_delivery_date": "2026-12-17",
+      "source_channel": "MANUAL_CSV",
+      "risk_assessment": {
+        "rto_risk_score": 41,
+        "risk_tier": "MEDIUM",
+        "address_ambiguity_score": 45,
+        "fog_disruption_score": 38,
+        "risk_factors": [
+          "BLOCK_AMBIGUITY_PARK_GATE",
+          "PREPAID_VERIFIED"
+        ],
+        "extracted_landmark": "Kali Bari Marg Quarter 42 park gate",
+        "estimated_rto_cost_inr": 175
+      },
+      "geo": {
+        "initial_lat": 28.6331,
+        "initial_lng": 77.2059,
+        "geocode_confidence": 0.72,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": false,
+        "rescue_token": null,
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-16T21:55:00+05:30",
+      "updated_at": "2026-12-17T09:15:00+05:30"
+    },
+    {
+      "order_id": "ord_del_20261217_024",
+      "external_order_id": "KORA-ORD-2026-0024",
+      "hub_id": "HUB-DEL-01",
+      "city": "Delhi-NCR",
+      "pincode": "110001",
+      "corridor_name": "Central Delhi Connaught Place & Paharganj Corridor",
+      "customer": {
+        "name": "Karan Arora",
+        "phone_masked": "+91-95XXXXXX64"
+      },
+      "raw_address": "Janpath, Tibetan Market ke piche lane mein, kiosk no. 14 ke paas shaam ko aana",
+      "items": [
+        {
+          "sku": "WIN-GLV-013",
+          "name": "Thermal Touchscreen Riding Gloves",
+          "qty": 1,
+          "unit_price_inr": 525
+        }
+      ],
+      "order_value_inr": 525,
+      "payment_mode": "COD",
+      "payment_intent": "CASH_ON_DELIVERY",
+      "cod_amount_due_inr": 525,
+      "status": "RESCUE_PENDING",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "SHOPIFY",
+      "risk_assessment": {
+        "rto_risk_score": 77,
+        "risk_tier": "CRITICAL",
+        "address_ambiguity_score": 75,
+        "fog_disruption_score": 76,
+        "risk_factors": [
+          "VAGUE_HINGLISH_LANDMARK",
+          "EVENING_ONLY_AVAILABILITY_RISK",
+          "UNCONFIRMED_COD"
+        ],
+        "extracted_landmark": "Janpath Tibetan Market kiosk 14",
+        "estimated_rto_cost_inr": 170
+      },
+      "geo": {
+        "initial_lat": 28.6258,
+        "initial_lng": 77.2194,
+        "geocode_confidence": 0.45,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "APPROXIMATE_CENTROID"
+      },
+      "rescue": {
+        "rescue_required": true,
+        "rescue_token": "rsc_del_1c90e42f",
+        "link_sent_at": "2026-12-17T08:52:00+05:30",
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T08:48:30+05:30",
+      "updated_at": "2026-12-17T08:52:00+05:30"
+    },
+    {
+      "order_id": "ord_del_20261217_025",
+      "external_order_id": "KORA-ORD-2026-0025",
+      "hub_id": "HUB-DEL-01",
+      "city": "Delhi-NCR",
+      "pincode": "110001",
+      "corridor_name": "Central Delhi Connaught Place & Paharganj Corridor",
+      "customer": {
+        "name": "Ishita Saxena",
+        "phone_masked": "+91-98XXXXXX37"
+      },
+      "raw_address": "9th Floor, Himalaya House, 23 Kasturba Gandhi Marg, Connaught Place, New Delhi",
+      "items": [
+        {
+          "sku": "WIN-HTR-029",
+          "name": "Desk Ceramic Personal Heater & Mug Warmer",
+          "qty": 1,
+          "unit_price_inr": 1349
+        }
+      ],
+      "order_value_inr": 1349,
+      "payment_mode": "PREPAID",
+      "payment_intent": "PREPAID_SETTLED",
+      "cod_amount_due_inr": 0,
+      "status": "DISPATCH_READY",
+      "promised_delivery_date": "2026-12-18",
+      "source_channel": "CUSTOM_D2C",
+      "risk_assessment": {
+        "rto_risk_score": 14,
+        "risk_tier": "LOW",
+        "address_ambiguity_score": 6,
+        "fog_disruption_score": 24,
+        "risk_factors": [
+          "STRUCTURED_COMMERCIAL_BUILDING",
+          "PREPAID_VERIFIED"
+        ],
+        "extracted_landmark": "Himalaya House KG Marg",
+        "estimated_rto_cost_inr": 185
+      },
+      "geo": {
+        "initial_lat": 28.6287,
+        "initial_lng": 77.2229,
+        "geocode_confidence": 0.98,
+        "pinned_lat": null,
+        "pinned_lng": null,
+        "landmark_note": null,
+        "pin_source": "GEOCODED_LANDMARK"
+      },
+      "rescue": {
+        "rescue_required": false,
+        "rescue_token": null,
+        "link_sent_at": null,
+        "confirmed_at": null,
+        "locked_slot_id": null,
+        "locked_slot_window_ist": null,
+        "upi_converted": false,
+        "estimated_rto_saved_inr": 0
+      },
+      "created_at": "2026-12-17T09:05:10+05:30",
+      "updated_at": "2026-12-17T09:05:14+05:30"
+    }
+  ]
+}

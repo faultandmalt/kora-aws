@@ -1,0 +1,1906 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contract_version": "1.0.0",
+  "service": "kora-aws",
+  "title": "Kora Last-Mile RTO Prevention & NDR Rescue API Contract",
+  "description": "Locked REST API contract for Kora (AWS Winter Hacks 2026), governing event-driven order risk scoring, winter-fog corridor overrides, 1-tap customer NDR rescue, fog-safe driver manifests, and AWS telemetry.",
+  "base_path": "/v1",
+  "region": "ap-south-1",
+  "currency": "INR",
+  "shared_enums": {
+    "hub_ids": [
+      "HUB-DDN-01",
+      "HUB-MSR-01",
+      "HUB-RKS-01",
+      "HUB-DEL-01"
+    ],
+    "pincodes": [
+      "248001",
+      "248179",
+      "249201",
+      "110001"
+    ],
+    "order_statuses": [
+      "INGESTED",
+      "RISK_FLAGGED",
+      "RESCUE_PENDING",
+      "RESCUE_CONFIRMED",
+      "DISPATCH_READY",
+      "OUT_FOR_DELIVERY",
+      "NDR_HELD",
+      "DELIVERED",
+      "RTO_INITIATED"
+    ],
+    "risk_tiers": [
+      "LOW",
+      "MEDIUM",
+      "HIGH",
+      "CRITICAL"
+    ],
+    "payment_modes": [
+      "COD",
+      "PREPAID"
+    ],
+    "payment_intents": [
+      "CASH_ON_DELIVERY",
+      "UPI_ON_DELIVERY",
+      "PREPAID_SETTLED"
+    ],
+    "fog_severities": [
+      "CLEAR",
+      "MIST",
+      "MODERATE_FOG",
+      "DENSE_FOG",
+      "SEVERE_ZERO_VISIBILITY"
+    ],
+    "source_channels": [
+      "SHOPIFY",
+      "WOOCOMMERCE",
+      "CUSTOM_D2C",
+      "MANUAL_CSV"
+    ]
+  },
+  "$defs": {
+    "ErrorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error_code", "message", "request_id"],
+      "properties": {
+        "error_code": { "type": "string" },
+        "message": { "type": "string" },
+        "request_id": { "type": "string" },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": { "type": "string" },
+              "issue": { "type": "string" }
+            },
+            "required": ["field", "issue"]
+          }
+        }
+      }
+    },
+    "OrderItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sku", "name", "qty", "unit_price_inr"],
+      "properties": {
+        "sku": { "type": "string", "minLength": 2 },
+        "name": { "type": "string", "minLength": 2 },
+        "qty": { "type": "integer", "minimum": 1 },
+        "unit_price_inr": { "type": "number", "minimum": 1 }
+      }
+    },
+    "OrderIngestItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "external_order_id",
+        "customer_name",
+        "customer_phone",
+        "raw_address",
+        "pincode",
+        "city",
+        "payment_mode",
+        "order_value_inr",
+        "items",
+        "promised_delivery_date"
+      ],
+      "properties": {
+        "external_order_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{4,64}$"
+        },
+        "hub_id": {
+          "type": "string",
+          "enum": ["HUB-DDN-01", "HUB-MSR-01", "HUB-RKS-01", "HUB-DEL-01"]
+        },
+        "customer_name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customer_phone": { "type": "string", "pattern": "^\\+91[6-9][0-9]{9}$" },
+        "raw_address": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "pincode": { "type": "string", "pattern": "^[0-9]{6}$" },
+        "city": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "payment_mode": { "type": "string", "enum": ["COD", "PREPAID"] },
+        "order_value_inr": { "type": "number", "minimum": 1 },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/OrderItem" }
+        },
+        "promised_delivery_date": { "type": "string", "format": "date" },
+        "source_channel": {
+          "type": "string",
+          "enum": ["SHOPIFY", "WOOCOMMERCE", "CUSTOM_D2C", "MANUAL_CSV"],
+          "default": "CUSTOM_D2C"
+        }
+      }
+    },
+    "RiskAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rto_risk_score",
+        "risk_tier",
+        "address_ambiguity_score",
+        "fog_disruption_score",
+        "risk_factors",
+        "extracted_landmark",
+        "estimated_rto_cost_inr"
+      ],
+      "properties": {
+        "rto_risk_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "risk_tier": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+        },
+        "address_ambiguity_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "fog_disruption_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "risk_factors": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "extracted_landmark": { "type": ["string", "null"] },
+        "estimated_rto_cost_inr": { "type": "number", "minimum": 0 }
+      }
+    },
+    "OrderGeo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initial_lat",
+        "initial_lng",
+        "geocode_confidence",
+        "pinned_lat",
+        "pinned_lng",
+        "landmark_note",
+        "pin_source"
+      ],
+      "properties": {
+        "initial_lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "initial_lng": { "type": "number", "minimum": -180, "maximum": 180 },
+        "geocode_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pinned_lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+        "pinned_lng": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+        "landmark_note": { "type": ["string", "null"] },
+        "pin_source": {
+          "type": "string",
+          "enum": ["APPROXIMATE_CENTROID", "GEOCODED_LANDMARK", "CUSTOMER_PIN"]
+        }
+      }
+    },
+    "OrderRescueState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rescue_required",
+        "rescue_token",
+        "link_sent_at",
+        "confirmed_at",
+        "locked_slot_id",
+        "locked_slot_window_ist",
+        "upi_converted",
+        "estimated_rto_saved_inr"
+      ],
+      "properties": {
+        "rescue_required": { "type": "boolean" },
+        "rescue_token": { "type": ["string", "null"] },
+        "link_sent_at": { "type": ["string", "null"], "format": "date-time" },
+        "confirmed_at": { "type": ["string", "null"], "format": "date-time" },
+        "locked_slot_id": { "type": ["string", "null"] },
+        "locked_slot_window_ist": { "type": ["string", "null"] },
+        "upi_converted": { "type": "boolean" },
+        "estimated_rto_saved_inr": { "type": "number", "minimum": 0 }
+      }
+    },
+    "OrderRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order_id",
+        "external_order_id",
+        "hub_id",
+        "city",
+        "pincode",
+        "corridor_name",
+        "customer",
+        "raw_address",
+        "items",
+        "order_value_inr",
+        "payment_mode",
+        "payment_intent",
+        "cod_amount_due_inr",
+        "status",
+        "promised_delivery_date",
+        "source_channel",
+        "risk_assessment",
+        "geo",
+        "rescue",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "order_id": { "type": "string" },
+        "external_order_id": { "type": "string" },
+        "hub_id": {
+          "type": "string",
+          "enum": ["HUB-DDN-01", "HUB-MSR-01", "HUB-RKS-01", "HUB-DEL-01"]
+        },
+        "city": { "type": "string" },
+        "pincode": { "type": "string", "pattern": "^[0-9]{6}$" },
+        "corridor_name": { "type": "string" },
+        "customer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "phone_masked"],
+          "properties": {
+            "name": { "type": "string" },
+            "phone_masked": { "type": "string" }
+          }
+        },
+        "raw_address": { "type": "string" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/OrderItem" }
+        },
+        "order_value_inr": { "type": "number", "minimum": 1 },
+        "payment_mode": { "type": "string", "enum": ["COD", "PREPAID"] },
+        "payment_intent": {
+          "type": "string",
+          "enum": ["CASH_ON_DELIVERY", "UPI_ON_DELIVERY", "PREPAID_SETTLED"]
+        },
+        "cod_amount_due_inr": { "type": "number", "minimum": 0 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "INGESTED",
+            "RISK_FLAGGED",
+            "RESCUE_PENDING",
+            "RESCUE_CONFIRMED",
+            "DISPATCH_READY",
+            "OUT_FOR_DELIVERY",
+            "NDR_HELD",
+            "DELIVERED",
+            "RTO_INITIATED"
+          ]
+        },
+        "promised_delivery_date": { "type": "string", "format": "date" },
+        "source_channel": {
+          "type": "string",
+          "enum": ["SHOPIFY", "WOOCOMMERCE", "CUSTOM_D2C", "MANUAL_CSV"]
+        },
+        "risk_assessment": { "$ref": "#/$defs/RiskAssessment" },
+        "geo": { "$ref": "#/$defs/OrderGeo" },
+        "rescue": { "$ref": "#/$defs/OrderRescueState" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "SavingsSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_orders",
+        "at_risk_orders",
+        "rescue_pending_count",
+        "rescued_orders",
+        "rto_prevented_count",
+        "cod_to_upi_converted_count",
+        "estimated_logistics_saved_inr",
+        "protected_gmv_inr",
+        "avg_rto_risk_score",
+        "currency"
+      ],
+      "properties": {
+        "total_orders": { "type": "integer", "minimum": 0 },
+        "at_risk_orders": { "type": "integer", "minimum": 0 },
+        "rescue_pending_count": { "type": "integer", "minimum": 0 },
+        "rescued_orders": { "type": "integer", "minimum": 0 },
+        "rto_prevented_count": { "type": "integer", "minimum": 0 },
+        "cod_to_upi_converted_count": { "type": "integer", "minimum": 0 },
+        "estimated_logistics_saved_inr": { "type": "number", "minimum": 0 },
+        "protected_gmv_inr": { "type": "number", "minimum": 0 },
+        "avg_rto_risk_score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "currency": { "type": "string", "const": "INR" }
+      }
+    },
+    "RescueSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot_id",
+        "label",
+        "date_ist",
+        "window_start_ist",
+        "window_end_ist",
+        "fog_risk_level",
+        "is_fog_safe",
+        "remaining_capacity"
+      ],
+      "properties": {
+        "slot_id": { "type": "string" },
+        "label": { "type": "string" },
+        "date_ist": { "type": "string", "format": "date" },
+        "window_start_ist": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "window_end_ist": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "fog_risk_level": { "type": "string", "enum": ["LOW", "MODERATE", "HIGH"] },
+        "is_fog_safe": { "type": "boolean" },
+        "remaining_capacity": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "endpoints": [
+    {
+      "id": "ingest_orders",
+      "method": "POST",
+      "path": "/v1/orders",
+      "summary": "Idempotent single or batch order ingestion",
+      "description": "Accepts either a single order object or a batch payload `{ orders: [...] }`, deduplicates on `Idempotency-Key` + `external_order_id`, pushes to SQS ingestion queue, scores Hinglish address ambiguity and corridor fog risk, and triggers AWS Step Functions rescue orchestration when risk exceeds threshold.",
+      "idempotent": true,
+      "aws_flow": "API Gateway -> IngestLambda (Node.js 20) -> DynamoDB Idempotency Lock -> SQS kora-order-ingest-queue -> RiskScorerLambda (Python) -> Step Functions kora-ndr-rescue-orchestrator",
+      "request_headers": {
+        "type": "object",
+        "properties": {
+          "Content-Type": { "type": "string", "const": "application/json" },
+          "Idempotency-Key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "Optional batch-level idempotency key; per-order deduplication also uses external_order_id."
+          }
+        },
+        "required": ["Content-Type"]
+      },
+      "request_schema": {
+        "oneOf": [
+          { "$ref": "#/$defs/OrderIngestItem" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["orders"],
+            "properties": {
+              "orders": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": { "$ref": "#/$defs/OrderIngestItem" }
+              }
+            }
+          }
+        ]
+      },
+      "response_schemas": {
+        "202": {
+          "description": "New order(s) accepted for asynchronous scoring and rescue orchestration.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "batch_id",
+            "idempotent_replay",
+            "ingested_count",
+            "deduplicated_count",
+            "workflow_execution_arn",
+            "results"
+          ],
+          "properties": {
+            "batch_id": { "type": "string" },
+            "idempotent_replay": { "type": "boolean" },
+            "ingested_count": { "type": "integer", "minimum": 0 },
+            "deduplicated_count": { "type": "integer", "minimum": 0 },
+            "workflow_execution_arn": { "type": "string" },
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "external_order_id",
+                  "order_id",
+                  "hub_id",
+                  "status",
+                  "deduplicated",
+                  "initial_risk_score",
+                  "risk_tier",
+                  "rescue_triggered",
+                  "rescue_token"
+                ],
+                "properties": {
+                  "external_order_id": { "type": "string" },
+                  "order_id": { "type": "string" },
+                  "hub_id": { "type": "string" },
+                  "status": {
+                    "type": "string",
+                    "enum": ["INGESTED", "RISK_FLAGGED", "RESCUE_PENDING", "DISPATCH_READY"]
+                  },
+                  "deduplicated": { "type": "boolean" },
+                  "initial_risk_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+                  "risk_tier": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+                  "rescue_triggered": { "type": "boolean" },
+                  "rescue_token": { "type": ["string", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "200": {
+          "description": "Idempotent replay returned from DynamoDB idempotency store without duplicating records.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "batch_id",
+            "idempotent_replay",
+            "ingested_count",
+            "deduplicated_count",
+            "workflow_execution_arn",
+            "results"
+          ],
+          "properties": {
+            "batch_id": { "type": "string" },
+            "idempotent_replay": { "type": "boolean", "const": true },
+            "ingested_count": { "type": "integer", "const": 0 },
+            "deduplicated_count": { "type": "integer", "minimum": 1 },
+            "workflow_execution_arn": { "type": "string" },
+            "results": { "type": "array", "items": { "type": "object" } }
+          }
+        },
+        "400": { "$ref": "#/$defs/ErrorResponse" }
+      },
+      "examples": {
+        "single_request": {
+          "headers": {
+            "Content-Type": "application/json",
+            "Idempotency-Key": "idem-kora-single-20261217-001"
+          },
+          "body": {
+            "external_order_id": "KORA-ORD-2026-0001",
+            "hub_id": "HUB-MSR-01",
+            "customer_name": "Rohan Bisht",
+            "customer_phone": "+919800000014",
+            "raw_address": "Near Jharipani water tank, red gate, call bhaiya",
+            "pincode": "248179",
+            "city": "Mussoorie",
+            "payment_mode": "COD",
+            "order_value_inr": 1199,
+            "items": [
+              {
+                "sku": "WIN-THM-014",
+                "name": "Merino Blend Thermal Top & Bottom Set",
+                "qty": 1,
+                "unit_price_inr": 1199
+              }
+            ],
+            "promised_delivery_date": "2026-12-18",
+            "source_channel": "SHOPIFY"
+          }
+        },
+        "batch_request": {
+          "headers": {
+            "Content-Type": "application/json",
+            "Idempotency-Key": "idem-kora-batch-20261217-0953"
+          },
+          "body": {
+            "orders": [
+              {
+                "external_order_id": "KORA-ORD-2026-0001",
+                "customer_name": "Rohan Bisht",
+                "customer_phone": "+919800000014",
+                "raw_address": "Near Jharipani water tank, red gate, call bhaiya",
+                "pincode": "248179",
+                "city": "Mussoorie",
+                "payment_mode": "COD",
+                "order_value_inr": 1199,
+                "items": [
+                  {
+                    "sku": "WIN-THM-014",
+                    "name": "Merino Blend Thermal Top & Bottom Set",
+                    "qty": 1,
+                    "unit_price_inr": 1199
+                  }
+                ],
+                "promised_delivery_date": "2026-12-18",
+                "source_channel": "SHOPIFY"
+              },
+              {
+                "external_order_id": "KORA-ORD-2026-0008",
+                "customer_name": "Ananya Negi",
+                "customer_phone": "+919700000042",
+                "raw_address": "Flat 304, Doon Valley Residency, Sahastradhara Road, Dehradun",
+                "pincode": "248001",
+                "city": "Dehradun",
+                "payment_mode": "PREPAID",
+                "order_value_inr": 899,
+                "items": [
+                  {
+                    "sku": "WIN-FLC-022",
+                    "name": "Sherpa Lined Fleece Zip Hoodie",
+                    "qty": 1,
+                    "unit_price_inr": 899
+                  }
+                ],
+                "promised_delivery_date": "2026-12-18",
+                "source_channel": "CUSTOM_D2C"
+              }
+            ]
+          }
+        },
+        "response_202": {
+          "batch_id": "batch_20261217_095310_a4f9",
+          "idempotent_replay": false,
+          "ingested_count": 2,
+          "deduplicated_count": 0,
+          "workflow_execution_arn": "arn:aws:states:ap-south-1:123456789012:execution:kora-ndr-rescue-orchestrator:batch-20261217-095310-a4f9",
+          "results": [
+            {
+              "external_order_id": "KORA-ORD-2026-0001",
+              "order_id": "ord_msr_20261217_001",
+              "hub_id": "HUB-MSR-01",
+              "status": "RESCUE_PENDING",
+              "deduplicated": false,
+              "initial_risk_score": 91,
+              "risk_tier": "CRITICAL",
+              "rescue_triggered": true,
+              "rescue_token": "rsc_msr_8a91f02c"
+            },
+            {
+              "external_order_id": "KORA-ORD-2026-0008",
+              "order_id": "ord_ddn_20261217_008",
+              "hub_id": "HUB-DDN-01",
+              "status": "DISPATCH_READY",
+              "deduplicated": false,
+              "initial_risk_score": 18,
+              "risk_tier": "LOW",
+              "rescue_triggered": false,
+              "rescue_token": null
+            }
+          ]
+        },
+        "response_200_idempotent_replay": {
+          "batch_id": "batch_20261217_095310_a4f9",
+          "idempotent_replay": true,
+          "ingested_count": 0,
+          "deduplicated_count": 2,
+          "workflow_execution_arn": "arn:aws:states:ap-south-1:123456789012:execution:kora-ndr-rescue-orchestrator:batch-20261217-095310-a4f9",
+          "results": [
+            {
+              "external_order_id": "KORA-ORD-2026-0001",
+              "order_id": "ord_msr_20261217_001",
+              "hub_id": "HUB-MSR-01",
+              "status": "RESCUE_PENDING",
+              "deduplicated": true,
+              "initial_risk_score": 91,
+              "risk_tier": "CRITICAL",
+              "rescue_triggered": true,
+              "rescue_token": "rsc_msr_8a91f02c"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "list_orders",
+      "method": "GET",
+      "path": "/v1/orders",
+      "query_string_template": "/v1/orders?hub_id=&status=&pincode=",
+      "summary": "List filtered orders with RTO risk scores and INR savings summary",
+      "description": "Queries DynamoDB GSIs by hub_id, status, and/or pincode and computes real-time ₹ logistics savings, protected GMV, and COD-to-UPI conversion KPIs for the Operations Control Tower.",
+      "idempotent": true,
+      "aws_flow": "API Gateway -> ListOrdersLambda (Node.js 20) -> DynamoDB GSI Query (hub_id / status / pincode)",
+      "query_params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hub_id": {
+            "type": "string",
+            "enum": ["", "HUB-DDN-01", "HUB-MSR-01", "HUB-RKS-01", "HUB-DEL-01"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "",
+              "INGESTED",
+              "RISK_FLAGGED",
+              "RESCUE_PENDING",
+              "RESCUE_CONFIRMED",
+              "DISPATCH_READY",
+              "OUT_FOR_DELIVERY",
+              "NDR_HELD",
+              "DELIVERED",
+              "RTO_INITIATED"
+            ]
+          },
+          "pincode": {
+            "type": "string",
+            "pattern": "^(|[0-9]{6})$"
+          },
+          "risk_tier": {
+            "type": "string",
+            "enum": ["", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
+          },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "response_schemas": {
+        "200": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["filters_applied", "summary", "orders", "pagination"],
+          "properties": {
+            "filters_applied": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["hub_id", "status", "pincode"],
+              "properties": {
+                "hub_id": { "type": ["string", "null"] },
+                "status": { "type": ["string", "null"] },
+                "pincode": { "type": ["string", "null"] }
+              }
+            },
+            "summary": { "$ref": "#/$defs/SavingsSummary" },
+            "orders": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/OrderRecord" }
+            },
+            "pagination": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["count", "next_cursor"],
+              "properties": {
+                "count": { "type": "integer", "minimum": 0 },
+                "next_cursor": { "type": ["string", "null"] }
+              }
+            }
+          }
+        },
+        "400": { "$ref": "#/$defs/ErrorResponse" }
+      },
+      "examples": {
+        "request_query": "/v1/orders?hub_id=HUB-MSR-01&status=&pincode=248179&limit=1",
+        "response_200": {
+          "filters_applied": {
+            "hub_id": "HUB-MSR-01",
+            "status": null,
+            "pincode": "248179"
+          },
+          "summary": {
+            "total_orders": 7,
+            "at_risk_orders": 4,
+            "rescue_pending_count": 2,
+            "rescued_orders": 2,
+            "rto_prevented_count": 2,
+            "cod_to_upi_converted_count": 1,
+            "estimated_logistics_saved_inr": 430,
+            "protected_gmv_inr": 2348,
+            "avg_rto_risk_score": 59.9,
+            "currency": "INR"
+          },
+          "orders": [
+            {
+              "order_id": "ord_msr_20261217_001",
+              "external_order_id": "KORA-ORD-2026-0001",
+              "hub_id": "HUB-MSR-01",
+              "city": "Mussoorie",
+              "pincode": "248179",
+              "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+              "customer": {
+                "name": "Rohan Bisht",
+                "phone_masked": "+91-98XXXXXX14"
+              },
+              "raw_address": "Near Jharipani water tank, red gate, call bhaiya",
+              "items": [
+                {
+                  "sku": "WIN-THM-014",
+                  "name": "Merino Blend Thermal Top & Bottom Set",
+                  "qty": 1,
+                  "unit_price_inr": 1199
+                }
+              ],
+              "order_value_inr": 1199,
+              "payment_mode": "COD",
+              "payment_intent": "CASH_ON_DELIVERY",
+              "cod_amount_due_inr": 1199,
+              "status": "RESCUE_PENDING",
+              "promised_delivery_date": "2026-12-18",
+              "source_channel": "SHOPIFY",
+              "risk_assessment": {
+                "rto_risk_score": 91,
+                "risk_tier": "CRITICAL",
+                "address_ambiguity_score": 88,
+                "fog_disruption_score": 94,
+                "risk_factors": [
+                  "VAGUE_HINGLISH_LANDMARK",
+                  "NO_HOUSE_OR_FLAT_NUMBER",
+                  "CALL_ON_ARRIVAL_DEPENDENCY",
+                  "DENSE_FOG_CORRIDOR",
+                  "UNCONFIRMED_COD"
+                ],
+                "extracted_landmark": "Jharipani water tank (red gate)",
+                "estimated_rto_cost_inr": 215
+              },
+              "geo": {
+                "initial_lat": 30.4368,
+                "initial_lng": 78.0812,
+                "geocode_confidence": 0.31,
+                "pinned_lat": null,
+                "pinned_lng": null,
+                "landmark_note": null,
+                "pin_source": "APPROXIMATE_CENTROID"
+              },
+              "rescue": {
+                "rescue_required": true,
+                "rescue_token": "rsc_msr_8a91f02c",
+                "link_sent_at": "2026-12-17T06:15:00+05:30",
+                "confirmed_at": null,
+                "locked_slot_id": null,
+                "locked_slot_window_ist": null,
+                "upi_converted": false,
+                "estimated_rto_saved_inr": 0
+              },
+              "created_at": "2026-12-17T06:10:12+05:30",
+              "updated_at": "2026-12-17T06:15:00+05:30"
+            }
+          ],
+          "pagination": {
+            "count": 1,
+            "next_cursor": "cursor_ord_msr_20261217_002"
+          }
+        }
+      }
+    },
+    {
+      "id": "trigger_corridor_weather_event",
+      "method": "POST",
+      "path": "/v1/corridors/{pincode}/weather-event",
+      "summary": "Sync live weather telemetry or inject SIMULATE_DENSE_FOG override",
+      "description": "Updates the corridor fog state in DynamoDB and publishes an EventBridge weather-disruption event to re-score active orders, hold hazardous early-morning stops, and trigger proactive 1-tap rescue outreach.",
+      "idempotent": false,
+      "aws_flow": "API Gateway -> WeatherEventLambda (Python) -> EventBridge kora-corridor-bus -> RiskReevalSQS + Step Functions Sweep",
+      "path_params": {
+        "type": "object",
+        "required": ["pincode"],
+        "properties": {
+          "pincode": { "type": "string", "pattern": "^[0-9]{6}$" }
+        }
+      },
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action"],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["LIVE_SYNC", "SIMULATE_DENSE_FOG", "CLEAR_OVERRIDE"]
+          },
+          "override_visibility_meters": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 10000
+          },
+          "override_fog_severity": {
+            "type": "string",
+            "enum": ["CLEAR", "MIST", "MODERATE_FOG", "DENSE_FOG", "SEVERE_ZERO_VISIBILITY"]
+          },
+          "corridor_note": { "type": "string", "maxLength": 240 },
+          "trigger_rescue_sweep": { "type": "boolean", "default": true }
+        }
+      },
+      "response_schemas": {
+        "200": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pincode",
+            "hub_id",
+            "corridor_name",
+            "event_id",
+            "mode",
+            "weather",
+            "dispatch_window",
+            "impact",
+            "aws_execution"
+          ],
+          "properties": {
+            "pincode": { "type": "string", "pattern": "^[0-9]{6}$" },
+            "hub_id": { "type": "string" },
+            "corridor_name": { "type": "string" },
+            "event_id": { "type": "string" },
+            "mode": {
+              "type": "string",
+              "enum": ["LIVE_SYNC", "SIMULATE_DENSE_FOG", "CLEAR_OVERRIDE"]
+            },
+            "weather": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "visibility_meters",
+                "fog_severity",
+                "temperature_c",
+                "dew_point_c",
+                "humidity_pct",
+                "wind_kph",
+                "source",
+                "observed_at"
+              ],
+              "properties": {
+                "visibility_meters": { "type": "integer", "minimum": 0 },
+                "fog_severity": {
+                  "type": "string",
+                  "enum": ["CLEAR", "MIST", "MODERATE_FOG", "DENSE_FOG", "SEVERE_ZERO_VISIBILITY"]
+                },
+                "temperature_c": { "type": "number" },
+                "dew_point_c": { "type": "number" },
+                "humidity_pct": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "wind_kph": { "type": "number", "minimum": 0 },
+                "source": { "type": "string" },
+                "observed_at": { "type": "string", "format": "date-time" }
+              }
+            },
+            "dispatch_window": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "recommended_start_ist",
+                "recommended_end_ist",
+                "early_morning_hold_active",
+                "advisory"
+              ],
+              "properties": {
+                "recommended_start_ist": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+                "recommended_end_ist": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+                "early_morning_hold_active": { "type": "boolean" },
+                "advisory": { "type": "string" }
+              }
+            },
+            "impact": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "active_orders_evaluated",
+                "newly_flagged_orders",
+                "rescue_links_dispatched",
+                "routes_resequenced"
+              ],
+              "properties": {
+                "active_orders_evaluated": { "type": "integer", "minimum": 0 },
+                "newly_flagged_orders": { "type": "integer", "minimum": 0 },
+                "rescue_links_dispatched": { "type": "integer", "minimum": 0 },
+                "routes_resequenced": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "aws_execution": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "eventbridge_event_id",
+                "step_function_execution_arn",
+                "xray_trace_id"
+              ],
+              "properties": {
+                "eventbridge_event_id": { "type": "string" },
+                "step_function_execution_arn": { "type": "string" },
+                "xray_trace_id": { "type": "string" }
+              }
+            }
+          }
+        },
+        "400": { "$ref": "#/$defs/ErrorResponse" },
+        "404": { "$ref": "#/$defs/ErrorResponse" }
+      },
+      "examples": {
+        "simulate_dense_fog_request": {
+          "action": "SIMULATE_DENSE_FOG",
+          "override_visibility_meters": 35,
+          "override_fog_severity": "SEVERE_ZERO_VISIBILITY",
+          "corridor_note": "Zero visibility fog bank rolling across Jharipani-Mussoorie ghat road",
+          "trigger_rescue_sweep": true
+        },
+        "live_sync_request": {
+          "action": "LIVE_SYNC",
+          "trigger_rescue_sweep": true
+        },
+        "response_200_dense_fog": {
+          "pincode": "248179",
+          "hub_id": "HUB-MSR-01",
+          "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+          "event_id": "wevt_248179_20261217_0953",
+          "mode": "SIMULATE_DENSE_FOG",
+          "weather": {
+            "visibility_meters": 35,
+            "fog_severity": "SEVERE_ZERO_VISIBILITY",
+            "temperature_c": 4.2,
+            "dew_point_c": 3.9,
+            "humidity_pct": 98,
+            "wind_kph": 3.5,
+            "source": "SIMULATED_OVERRIDE",
+            "observed_at": "2026-12-17T09:53:00+05:30"
+          },
+          "dispatch_window": {
+            "recommended_start_ist": "10:45",
+            "recommended_end_ist": "15:30",
+            "early_morning_hold_active": true,
+            "advisory": "Hold unpinned hillside stops before 10:45 IST; prioritize customer-pinned stops during midday visibility window."
+          },
+          "impact": {
+            "active_orders_evaluated": 7,
+            "newly_flagged_orders": 2,
+            "rescue_links_dispatched": 2,
+            "routes_resequenced": 1
+          },
+          "aws_execution": {
+            "eventbridge_event_id": "eb-94c12e80-7f2a-4c11-9d4e-1200aa991102",
+            "step_function_execution_arn": "arn:aws:states:ap-south-1:123456789012:execution:kora-ndr-rescue-orchestrator:fog-248179-20261217-0953",
+            "xray_trace_id": "1-6942a1b4-3c8e9102f4a7b8c9d0e1f2a3"
+          }
+        }
+      }
+    },
+    {
+      "id": "get_rescue_page",
+      "method": "GET",
+      "path": "/v1/rescue/{token}",
+      "summary": "Fetch customer 1-tap NDR rescue page payload",
+      "description": "Returns non-sensitive order details, vague-address diagnosis, bilingual English/Hindi fog advisory, fog-safe delivery slots, and COD-to-UPI conversion incentives for the customer mobile rescue flow.",
+      "idempotent": true,
+      "aws_flow": "API Gateway -> RescueGetLambda (Node.js 20) -> DynamoDB RescueToken Lookup",
+      "path_params": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string", "pattern": "^rsc_[a-z]{3}_[a-f0-9]{8}$" }
+        }
+      },
+      "response_schemas": {
+        "200": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "token",
+            "expires_at",
+            "already_confirmed",
+            "order",
+            "customer",
+            "address_diagnosis",
+            "weather_advisory",
+            "available_slots",
+            "payment_options",
+            "confirmed_details"
+          ],
+          "properties": {
+            "token": { "type": "string" },
+            "expires_at": { "type": "string", "format": "date-time" },
+            "already_confirmed": { "type": "boolean" },
+            "order": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "order_id",
+                "external_order_id",
+                "merchant_name",
+                "items_summary",
+                "order_value_inr",
+                "payment_mode",
+                "cod_amount_due_inr"
+              ],
+              "properties": {
+                "order_id": { "type": "string" },
+                "external_order_id": { "type": "string" },
+                "merchant_name": { "type": "string" },
+                "items_summary": { "type": "string" },
+                "order_value_inr": { "type": "number", "minimum": 1 },
+                "payment_mode": { "type": "string", "enum": ["COD", "PREPAID"] },
+                "cod_amount_due_inr": { "type": "number", "minimum": 0 }
+              }
+            },
+            "customer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["first_name", "masked_phone"],
+              "properties": {
+                "first_name": { "type": "string" },
+                "masked_phone": { "type": "string" }
+              }
+            },
+            "address_diagnosis": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "raw_address",
+                "pincode",
+                "city",
+                "hub_id",
+                "ambiguity_reasons",
+                "extracted_landmark",
+                "suggested_center_lat",
+                "suggested_center_lng",
+                "geocode_confidence"
+              ],
+              "properties": {
+                "raw_address": { "type": "string" },
+                "pincode": { "type": "string", "pattern": "^[0-9]{6}$" },
+                "city": { "type": "string" },
+                "hub_id": { "type": "string" },
+                "ambiguity_reasons": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "extracted_landmark": { "type": ["string", "null"] },
+                "suggested_center_lat": { "type": "number" },
+                "suggested_center_lng": { "type": "number" },
+                "geocode_confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            },
+            "weather_advisory": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "corridor_name",
+                "fog_severity",
+                "visibility_meters",
+                "message_en",
+                "message_hi"
+              ],
+              "properties": {
+                "corridor_name": { "type": "string" },
+                "fog_severity": {
+                  "type": "string",
+                  "enum": ["CLEAR", "MIST", "MODERATE_FOG", "DENSE_FOG", "SEVERE_ZERO_VISIBILITY"]
+                },
+                "visibility_meters": { "type": "integer", "minimum": 0 },
+                "message_en": { "type": "string" },
+                "message_hi": { "type": "string" }
+              }
+            },
+            "available_slots": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/RescueSlot" }
+            },
+            "payment_options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "allow_upi_conversion",
+                "upi_incentive_inr",
+                "upi_qr_supported",
+                "cod_confirmation_required"
+              ],
+              "properties": {
+                "allow_upi_conversion": { "type": "boolean" },
+                "upi_incentive_inr": { "type": "number", "minimum": 0 },
+                "upi_qr_supported": { "type": "boolean" },
+                "cod_confirmation_required": { "type": "boolean" }
+              }
+            },
+            "confirmed_details": {
+              "type": ["object", "null"]
+            }
+          }
+        },
+        "404": { "$ref": "#/$defs/ErrorResponse" },
+        "410": { "$ref": "#/$defs/ErrorResponse" }
+      },
+      "examples": {
+        "path": "/v1/rescue/rsc_msr_8a91f02c",
+        "response_200": {
+          "token": "rsc_msr_8a91f02c",
+          "expires_at": "2026-12-18T18:00:00+05:30",
+          "already_confirmed": false,
+          "order": {
+            "order_id": "ord_msr_20261217_001",
+            "external_order_id": "KORA-ORD-2026-0001",
+            "merchant_name": "Himalayan Loom D2C",
+            "items_summary": "1x Merino Blend Thermal Top & Bottom Set",
+            "order_value_inr": 1199,
+            "payment_mode": "COD",
+            "cod_amount_due_inr": 1199
+          },
+          "customer": {
+            "first_name": "Rohan",
+            "masked_phone": "+91-98XXXXXX14"
+          },
+          "address_diagnosis": {
+            "raw_address": "Near Jharipani water tank, red gate, call bhaiya",
+            "pincode": "248179",
+            "city": "Mussoorie",
+            "hub_id": "HUB-MSR-01",
+            "ambiguity_reasons": [
+              "Missing house/building number",
+              "Relative landmark requires visual search in low visibility"
+            ],
+            "extracted_landmark": "Jharipani water tank (red gate)",
+            "suggested_center_lat": 30.4368,
+            "suggested_center_lng": 78.0812,
+            "geocode_confidence": 0.31
+          },
+          "weather_advisory": {
+            "corridor_name": "Mussoorie Ghat & Library Chowk Corridor",
+            "fog_severity": "SEVERE_ZERO_VISIBILITY",
+            "visibility_meters": 35,
+            "message_en": "Dense winter fog reported near Jharipani. Drop your exact gate pin and pick a midday slot for guaranteed delivery.",
+            "message_hi": "Jharipani ilake mein ghana kohra hai. Sahi gate pin aur din ka delivery slot chunein taaki parcel bina ruke pahunche."
+          },
+          "available_slots": [
+            {
+              "slot_id": "SLOT-2026-12-18-MIDDAY",
+              "label": "Tomorrow Midday (Fog-Safe Peak Visibility)",
+              "date_ist": "2026-12-18",
+              "window_start_ist": "11:00",
+              "window_end_ist": "13:00",
+              "fog_risk_level": "LOW",
+              "is_fog_safe": true,
+              "remaining_capacity": 9
+            },
+            {
+              "slot_id": "SLOT-2026-12-18-AFTERNOON",
+              "label": "Tomorrow Afternoon (Clear Window)",
+              "date_ist": "2026-12-18",
+              "window_start_ist": "13:30",
+              "window_end_ist": "15:30",
+              "fog_risk_level": "LOW",
+              "is_fog_safe": true,
+              "remaining_capacity": 12
+            }
+          ],
+          "payment_options": {
+            "allow_upi_conversion": true,
+            "upi_incentive_inr": 30,
+            "upi_qr_supported": true,
+            "cod_confirmation_required": true
+          },
+          "confirmed_details": null
+        }
+      }
+    },
+    {
+      "id": "confirm_rescue",
+      "method": "POST",
+      "path": "/v1/rescue/{token}/confirm",
+      "summary": "Confirm customer GPS pin drop, fog-safe delivery slot, and COD/UPI commitment",
+      "description": "Persists customer-verified coordinates and gate landmark note, locks the chosen fog-safe slot, optionally converts COD to UPI-on-delivery, resumes the paused AWS Step Functions Task Token, and updates RTO risk & ₹ savings.",
+      "idempotent": true,
+      "aws_flow": "API Gateway -> RescueConfirmLambda (Node.js 20) -> DynamoDB Update -> StepFunctions SendTaskSuccess -> RouteResequenceSQS",
+      "path_params": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string", "pattern": "^rsc_[a-z]{3}_[a-f0-9]{8}$" }
+        }
+      },
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pinned_location", "selected_slot_id", "payment_confirmation"],
+        "properties": {
+          "pinned_location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["lat", "lng", "landmark_note"],
+            "properties": {
+              "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+              "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+              "accuracy_meters": { "type": "number", "minimum": 1, "maximum": 500 },
+              "landmark_note": { "type": "string", "minLength": 3, "maxLength": 240 },
+              "gate_or_floor_hint": { "type": "string", "maxLength": 120 }
+            }
+          },
+          "selected_slot_id": { "type": "string", "minLength": 4 },
+          "payment_confirmation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["confirmed_intent", "customer_availability_confirmed"],
+            "properties": {
+              "confirmed_intent": {
+                "type": "string",
+                "enum": [
+                  "KEEP_COD_WILL_BE_AVAILABLE",
+                  "CONVERT_TO_UPI_ON_DELIVERY",
+                  "PREPAID_CONFIRMED"
+                ]
+              },
+              "customer_availability_confirmed": { "type": "boolean", "const": true }
+            }
+          },
+          "preferred_contact_mode": {
+            "type": "string",
+            "enum": ["CALL", "WHATSAPP", "BELL_AT_GATE"],
+            "default": "CALL"
+          }
+        }
+      },
+      "response_schemas": {
+        "200": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rescue_status",
+            "order_id",
+            "updated_order_status",
+            "revised_rto_risk_score",
+            "risk_tier",
+            "locked_slot",
+            "pinned_coordinates",
+            "payment_status",
+            "estimated_rto_saved_inr",
+            "step_function_task_token_resumed",
+            "whatsapp_receipt_sent"
+          ],
+          "properties": {
+            "rescue_status": { "type": "string", "const": "CONFIRMED" },
+            "order_id": { "type": "string" },
+            "updated_order_status": { "type": "string", "const": "RESCUE_CONFIRMED" },
+            "revised_rto_risk_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "risk_tier": { "type": "string", "enum": ["LOW", "MEDIUM"] },
+            "locked_slot": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["slot_id", "label", "date_ist", "window_start_ist", "window_end_ist"],
+              "properties": {
+                "slot_id": { "type": "string" },
+                "label": { "type": "string" },
+                "date_ist": { "type": "string", "format": "date" },
+                "window_start_ist": { "type": "string" },
+                "window_end_ist": { "type": "string" }
+              }
+            },
+            "pinned_coordinates": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["lat", "lng", "landmark_note", "validated_within_hub_geofence"],
+              "properties": {
+                "lat": { "type": "number" },
+                "lng": { "type": "number" },
+                "landmark_note": { "type": "string" },
+                "validated_within_hub_geofence": { "type": "boolean" }
+              }
+            },
+            "payment_status": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "payment_mode",
+                "confirmed_intent",
+                "cod_amount_due_inr",
+                "upi_discount_applied_inr"
+              ],
+              "properties": {
+                "payment_mode": { "type": "string", "enum": ["COD", "PREPAID"] },
+                "confirmed_intent": {
+                  "type": "string",
+                  "enum": [
+                    "KEEP_COD_WILL_BE_AVAILABLE",
+                    "CONVERT_TO_UPI_ON_DELIVERY",
+                    "PREPAID_CONFIRMED"
+                  ]
+                },
+                "cod_amount_due_inr": { "type": "number", "minimum": 0 },
+                "upi_discount_applied_inr": { "type": "number", "minimum": 0 }
+              }
+            },
+            "estimated_rto_saved_inr": { "type": "number", "minimum": 0 },
+            "step_function_task_token_resumed": { "type": "boolean" },
+            "whatsapp_receipt_sent": { "type": "boolean" }
+          }
+        },
+        "400": { "$ref": "#/$defs/ErrorResponse" },
+        "404": { "$ref": "#/$defs/ErrorResponse" },
+        "409": { "$ref": "#/$defs/ErrorResponse" }
+      },
+      "examples": {
+        "path": "/v1/rescue/rsc_msr_8a91f02c/confirm",
+        "request": {
+          "pinned_location": {
+            "lat": 30.43842,
+            "lng": 78.08295,
+            "accuracy_meters": 12,
+            "landmark_note": "Red iron gate right opposite Jharipani MES water tank",
+            "gate_or_floor_hint": "Ground floor wooden door inside red gate"
+          },
+          "selected_slot_id": "SLOT-2026-12-18-MIDDAY",
+          "payment_confirmation": {
+            "confirmed_intent": "CONVERT_TO_UPI_ON_DELIVERY",
+            "customer_availability_confirmed": true
+          },
+          "preferred_contact_mode": "CALL"
+        },
+        "response_200": {
+          "rescue_status": "CONFIRMED",
+          "order_id": "ord_msr_20261217_001",
+          "updated_order_status": "RESCUE_CONFIRMED",
+          "revised_rto_risk_score": 14,
+          "risk_tier": "LOW",
+          "locked_slot": {
+            "slot_id": "SLOT-2026-12-18-MIDDAY",
+            "label": "Tomorrow Midday (Fog-Safe Peak Visibility)",
+            "date_ist": "2026-12-18",
+            "window_start_ist": "11:00",
+            "window_end_ist": "13:00"
+          },
+          "pinned_coordinates": {
+            "lat": 30.43842,
+            "lng": 78.08295,
+            "landmark_note": "Red iron gate right opposite Jharipani MES water tank",
+            "validated_within_hub_geofence": true
+          },
+          "payment_status": {
+            "payment_mode": "COD",
+            "confirmed_intent": "CONVERT_TO_UPI_ON_DELIVERY",
+            "cod_amount_due_inr": 1169,
+            "upi_discount_applied_inr": 30
+          },
+          "estimated_rto_saved_inr": 215,
+          "step_function_task_token_resumed": true,
+          "whatsapp_receipt_sent": true
+        }
+      }
+    },
+    {
+      "id": "get_hub_route_manifest",
+      "method": "GET",
+      "path": "/v1/routes/{hub_id}/manifest",
+      "summary": "Retrieve fog-safe sequenced driver stops and held orders for a hub",
+      "description": "Generates or returns the visibility-aware route manifest for a hub, prioritizing customer-pinned rescued stops inside safe daylight windows while isolating high-ambiguity zero-visibility orders into `held_orders`.",
+      "idempotent": true,
+      "aws_flow": "API Gateway -> RouteManifestLambda (Python) -> DynamoDB Hub Orders + Corridor Weather Store",
+      "path_params": {
+        "type": "object",
+        "required": ["hub_id"],
+        "properties": {
+          "hub_id": {
+            "type": "string",
+            "enum": ["HUB-DDN-01", "HUB-MSR-01", "HUB-RKS-01", "HUB-DEL-01"]
+          }
+        }
+      },
+      "query_params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "rider_id": { "type": "string" },
+          "include_held": { "type": "boolean", "default": true }
+        }
+      },
+      "response_schemas": {
+        "200": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hub_id",
+            "hub_name",
+            "pincode",
+            "manifest_id",
+            "dispatch_date_ist",
+            "corridor_weather",
+            "fleet_summary",
+            "routes",
+            "held_orders"
+          ],
+          "properties": {
+            "hub_id": { "type": "string" },
+            "hub_name": { "type": "string" },
+            "pincode": { "type": "string", "pattern": "^[0-9]{6}$" },
+            "manifest_id": { "type": "string" },
+            "dispatch_date_ist": { "type": "string", "format": "date" },
+            "corridor_weather": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fog_severity",
+                "visibility_meters",
+                "safe_window_start_ist",
+                "safe_window_end_ist"
+              ],
+              "properties": {
+                "fog_severity": {
+                  "type": "string",
+                  "enum": ["CLEAR", "MIST", "MODERATE_FOG", "DENSE_FOG", "SEVERE_ZERO_VISIBILITY"]
+                },
+                "visibility_meters": { "type": "integer", "minimum": 0 },
+                "safe_window_start_ist": { "type": "string" },
+                "safe_window_end_ist": { "type": "string" }
+              }
+            },
+            "fleet_summary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "total_stops",
+                "rescued_pin_stops",
+                "held_in_fog_count",
+                "total_cod_collectible_inr",
+                "estimated_route_km",
+                "estimated_duration_mins"
+              ],
+              "properties": {
+                "total_stops": { "type": "integer", "minimum": 0 },
+                "rescued_pin_stops": { "type": "integer", "minimum": 0 },
+                "held_in_fog_count": { "type": "integer", "minimum": 0 },
+                "total_cod_collectible_inr": { "type": "number", "minimum": 0 },
+                "estimated_route_km": { "type": "number", "minimum": 0 },
+                "estimated_duration_mins": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "routes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rider_id",
+                  "rider_name",
+                  "vehicle_type",
+                  "departure_ist",
+                  "fog_safety_score",
+                  "stops"
+                ],
+                "properties": {
+                  "rider_id": { "type": "string" },
+                  "rider_name": { "type": "string" },
+                  "vehicle_type": { "type": "string", "enum": ["EV_2W", "TEMPO_4W"] },
+                  "departure_ist": { "type": "string" },
+                  "fog_safety_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+                  "stops": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "sequence_no",
+                        "order_id",
+                        "external_order_id",
+                        "customer_name",
+                        "phone_masked",
+                        "landmark_summary",
+                        "pin_source",
+                        "lat",
+                        "lng",
+                        "eta_ist",
+                        "fog_clearance_score",
+                        "payment_mode",
+                        "collect_inr",
+                        "rescue_verified",
+                        "driver_hint"
+                      ],
+                      "properties": {
+                        "sequence_no": { "type": "integer", "minimum": 1 },
+                        "order_id": { "type": "string" },
+                        "external_order_id": { "type": "string" },
+                        "customer_name": { "type": "string" },
+                        "phone_masked": { "type": "string" },
+                        "landmark_summary": { "type": "string" },
+                        "pin_source": {
+                          "type": "string",
+                          "enum": ["CUSTOMER_PIN", "GEOCODED_LANDMARK"]
+                        },
+                        "lat": { "type": "number" },
+                        "lng": { "type": "number" },
+                        "eta_ist": { "type": "string" },
+                        "fog_clearance_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+                        "payment_mode": { "type": "string", "enum": ["COD", "PREPAID"] },
+                        "collect_inr": { "type": "number", "minimum": 0 },
+                        "rescue_verified": { "type": "boolean" },
+                        "driver_hint": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "held_orders": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "order_id",
+                  "external_order_id",
+                  "hold_reason",
+                  "visibility_meters",
+                  "rescue_status"
+                ],
+                "properties": {
+                  "order_id": { "type": "string" },
+                  "external_order_id": { "type": "string" },
+                  "hold_reason": { "type": "string" },
+                  "visibility_meters": { "type": "integer", "minimum": 0 },
+                  "rescue_status": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "404": { "$ref": "#/$defs/ErrorResponse" }
+      },
+      "examples": {
+        "path": "/v1/routes/HUB-MSR-01/manifest?date=2026-12-18&include_held=true",
+        "response_200": {
+          "hub_id": "HUB-MSR-01",
+          "hub_name": "Mussoorie Library Chowk Micro-Hub",
+          "pincode": "248179",
+          "manifest_id": "mnf_msr_20261218_01",
+          "dispatch_date_ist": "2026-12-18",
+          "corridor_weather": {
+            "fog_severity": "DENSE_FOG",
+            "visibility_meters": 85,
+            "safe_window_start_ist": "10:45",
+            "safe_window_end_ist": "15:30"
+          },
+          "fleet_summary": {
+            "total_stops": 2,
+            "rescued_pin_stops": 2,
+            "held_in_fog_count": 1,
+            "total_cod_collectible_inr": 1169,
+            "estimated_route_km": 9.4,
+            "estimated_duration_mins": 58
+          },
+          "routes": [
+            {
+              "rider_id": "RDR-MSR-04",
+              "rider_name": "Vikram Rawat",
+              "vehicle_type": "EV_2W",
+              "departure_ist": "10:45",
+              "fog_safety_score": 92,
+              "stops": [
+                {
+                  "sequence_no": 1,
+                  "order_id": "ord_msr_20261217_001",
+                  "external_order_id": "KORA-ORD-2026-0001",
+                  "customer_name": "Rohan Bisht",
+                  "phone_masked": "+91-98XXXXXX14",
+                  "landmark_summary": "Red iron gate right opposite Jharipani MES water tank",
+                  "pin_source": "CUSTOMER_PIN",
+                  "lat": 30.43842,
+                  "lng": 78.08295,
+                  "eta_ist": "11:10",
+                  "fog_clearance_score": 89,
+                  "payment_mode": "COD",
+                  "collect_inr": 1169,
+                  "rescue_verified": true,
+                  "driver_hint": "Customer switched to UPI QR on delivery (₹1,169). Call once at red gate."
+                },
+                {
+                  "sequence_no": 2,
+                  "order_id": "ord_msr_20261217_003",
+                  "external_order_id": "KORA-ORD-2026-0003",
+                  "customer_name": "Meera Thapa",
+                  "phone_masked": "+91-94XXXXXX77",
+                  "landmark_summary": "Savoy Hotel parking gate chai tapri ke saamne",
+                  "pin_source": "CUSTOMER_PIN",
+                  "lat": 30.45912,
+                  "lng": 78.06431,
+                  "eta_ist": "11:42",
+                  "fog_clearance_score": 94,
+                  "payment_mode": "PREPAID",
+                  "collect_inr": 0,
+                  "rescue_verified": true,
+                  "driver_hint": "Prepaid order; customer available 11:30-13:00 near Library Chowk."
+                }
+              ]
+            }
+          ],
+          "held_orders": [
+            {
+              "order_id": "ord_msr_20261217_006",
+              "external_order_id": "KORA-ORD-2026-0006",
+              "hold_reason": "Visibility 85m on Camels Back Road without customer GPS pin",
+              "visibility_meters": 85,
+              "rescue_status": "RESCUE_PENDING"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get_aws_telemetry",
+      "method": "GET",
+      "path": "/v1/telemetry/aws",
+      "summary": "Retrieve live AWS Step Functions ARNs, SQS queue depth, Lambda latency, and X-Ray trace IDs",
+      "description": "Aggregates real-time serverless execution telemetry across AWS Step Functions, SQS queues, EventBridge, Lambda durations, and AWS X-Ray trace IDs for the Control Tower architecture observability pane.",
+      "idempotent": true,
+      "aws_flow": "API Gateway -> TelemetryLambda (Python) -> StepFunctions / SQS / CloudWatch / X-Ray APIs",
+      "query_params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "window_minutes": { "type": "integer", "minimum": 5, "maximum": 1440, "default": 15 },
+          "include_recent_traces": { "type": "boolean", "default": true }
+        }
+      },
+      "response_schemas": {
+        "200": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "environment",
+            "region",
+            "collected_at",
+            "step_functions",
+            "sqs_queues",
+            "lambda_metrics",
+            "eventbridge",
+            "xray"
+          ],
+          "properties": {
+            "environment": { "type": "string" },
+            "region": { "type": "string" },
+            "collected_at": { "type": "string", "format": "date-time" },
+            "step_functions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state_machine_arn",
+                "running_executions_count",
+                "waiting_for_customer_callback_count",
+                "succeeded_24h",
+                "failed_24h",
+                "recent_executions"
+              ],
+              "properties": {
+                "state_machine_arn": { "type": "string" },
+                "running_executions_count": { "type": "integer", "minimum": 0 },
+                "waiting_for_customer_callback_count": { "type": "integer", "minimum": 0 },
+                "succeeded_24h": { "type": "integer", "minimum": 0 },
+                "failed_24h": { "type": "integer", "minimum": 0 },
+                "recent_executions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["execution_arn", "order_id", "status", "current_state", "started_at"],
+                    "properties": {
+                      "execution_arn": { "type": "string" },
+                      "order_id": { "type": "string" },
+                      "status": {
+                        "type": "string",
+                        "enum": ["RUNNING", "SUCCEEDED", "FAILED", "TIMED_OUT", "ABORTED"]
+                      },
+                      "current_state": { "type": "string" },
+                      "started_at": { "type": "string", "format": "date-time" }
+                    }
+                  }
+                }
+              }
+            },
+            "sqs_queues": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "queue_name",
+                  "queue_url",
+                  "approximate_messages_visible",
+                  "approximate_messages_not_visible",
+                  "dlq_messages_visible",
+                  "oldest_message_age_sec"
+                ],
+                "properties": {
+                  "queue_name": { "type": "string" },
+                  "queue_url": { "type": "string" },
+                  "approximate_messages_visible": { "type": "integer", "minimum": 0 },
+                  "approximate_messages_not_visible": { "type": "integer", "minimum": 0 },
+                  "dlq_messages_visible": { "type": "integer", "minimum": 0 },
+                  "oldest_message_age_sec": { "type": "integer", "minimum": 0 }
+                }
+              }
+            },
+            "lambda_metrics": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "function_name",
+                  "runtime",
+                  "invocations_15m",
+                  "avg_duration_ms",
+                  "p95_duration_ms",
+                  "cold_starts_15m",
+                  "error_count_15m"
+                ],
+                "properties": {
+                  "function_name": { "type": "string" },
+                  "runtime": { "type": "string", "enum": ["nodejs20.x", "python3.12"] },
+                  "invocations_15m": { "type": "integer", "minimum": 0 },
+                  "avg_duration_ms": { "type": "number", "minimum": 0 },
+                  "p95_duration_ms": { "type": "number", "minimum": 0 },
+                  "cold_starts_15m": { "type": "integer", "minimum": 0 },
+                  "error_count_15m": { "type": "integer", "minimum": 0 }
+                }
+              }
+            },
+            "eventbridge": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "bus_name",
+                "weather_events_published_1h",
+                "order_events_published_1h"
+              ],
+              "properties": {
+                "bus_name": { "type": "string" },
+                "weather_events_published_1h": { "type": "integer", "minimum": 0 },
+                "order_events_published_1h": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "xray": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["service_map_status", "avg_e2e_latency_ms", "recent_traces"],
+              "properties": {
+                "service_map_status": { "type": "string", "enum": ["HEALTHY", "DEGRADED"] },
+                "avg_e2e_latency_ms": { "type": "number", "minimum": 0 },
+                "recent_traces": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "trace_id",
+                      "segment_summary",
+                      "duration_ms",
+                      "status_code",
+                      "endpoint",
+                      "order_id",
+                      "timestamp"
+                    ],
+                    "properties": {
+                      "trace_id": {
+                        "type": "string",
+                        "pattern": "^1-[0-9a-f]{8}-[0-9a-f]{24}$"
+                      },
+                      "segment_summary": { "type": "string" },
+                      "duration_ms": { "type": "number", "minimum": 0 },
+                      "status_code": { "type": "integer" },
+                      "endpoint": { "type": "string" },
+                      "order_id": { "type": ["string", "null"] },
+                      "timestamp": { "type": "string", "format": "date-time" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "examples": {
+        "query": "/v1/telemetry/aws?window_minutes=15&include_recent_traces=true",
+        "response_200": {
+          "environment": "hackathon-dev",
+          "region": "ap-south-1",
+          "collected_at": "2026-12-17T09:53:20+05:30",
+          "step_functions": {
+            "state_machine_arn": "arn:aws:states:ap-south-1:123456789012:stateMachine:kora-ndr-rescue-orchestrator",
+            "running_executions_count": 7,
+            "waiting_for_customer_callback_count": 6,
+            "succeeded_24h": 18,
+            "failed_24h": 0,
+            "recent_executions": [
+              {
+                "execution_arn": "arn:aws:states:ap-south-1:123456789012:execution:kora-ndr-rescue-orchestrator:ord-msr-20261217-001",
+                "order_id": "ord_msr_20261217_001",
+                "status": "RUNNING",
+                "current_state": "WaitForCustomerPinAndSlotCallback",
+                "started_at": "2026-12-17T06:15:01+05:30"
+              },
+              {
+                "execution_arn": "arn:aws:states:ap-south-1:123456789012:execution:kora-ndr-rescue-orchestrator:ord-ddn-20261217-009",
+                "order_id": "ord_ddn_20261217_009",
+                "status": "SUCCEEDED",
+                "current_state": "DispatchManifestUpdated",
+                "started_at": "2026-12-17T07:02:14+05:30"
+              }
+            ]
+          },
+          "sqs_queues": [
+            {
+              "queue_name": "kora-order-ingest-queue",
+              "queue_url": "https://sqs.ap-south-1.amazonaws.com/123456789012/kora-order-ingest-queue",
+              "approximate_messages_visible": 3,
+              "approximate_messages_not_visible": 1,
+              "dlq_messages_visible": 0,
+              "oldest_message_age_sec": 4
+            },
+            {
+              "queue_name": "kora-rescue-dispatch-queue",
+              "queue_url": "https://sqs.ap-south-1.amazonaws.com/123456789012/kora-rescue-dispatch-queue",
+              "approximate_messages_visible": 2,
+              "approximate_messages_not_visible": 0,
+              "dlq_messages_visible": 0,
+              "oldest_message_age_sec": 2
+            }
+          ],
+          "lambda_metrics": [
+            {
+              "function_name": "kora-orders-ingest",
+              "runtime": "nodejs20.x",
+              "invocations_15m": 42,
+              "avg_duration_ms": 64.2,
+              "p95_duration_ms": 118.5,
+              "cold_starts_15m": 1,
+              "error_count_15m": 0
+            },
+            {
+              "function_name": "kora-risk-scorer",
+              "runtime": "python3.12",
+              "invocations_15m": 42,
+              "avg_duration_ms": 148.7,
+              "p95_duration_ms": 236.0,
+              "cold_starts_15m": 0,
+              "error_count_15m": 0
+            },
+            {
+              "function_name": "kora-rescue-confirm",
+              "runtime": "nodejs20.x",
+              "invocations_15m": 9,
+              "avg_duration_ms": 81.4,
+              "p95_duration_ms": 144.0,
+              "cold_starts_15m": 0,
+              "error_count_15m": 0
+            },
+            {
+              "function_name": "kora-route-manifest",
+              "runtime": "python3.12",
+              "invocations_15m": 16,
+              "avg_duration_ms": 92.3,
+              "p95_duration_ms": 165.1,
+              "cold_starts_15m": 0,
+              "error_count_15m": 0
+            }
+          ],
+          "eventbridge": {
+            "bus_name": "kora-corridor-bus",
+            "weather_events_published_1h": 6,
+            "order_events_published_1h": 25
+          },
+          "xray": {
+            "service_map_status": "HEALTHY",
+            "avg_e2e_latency_ms": 182.4,
+            "recent_traces": [
+              {
+                "trace_id": "1-6942a1b4-3c8e9102f4a7b8c9d0e1f2a3",
+                "segment_summary": "APIGW -> WeatherEventLambda -> EventBridge -> DynamoDB",
+                "duration_ms": 176.8,
+                "status_code": 200,
+                "endpoint": "POST /v1/corridors/248179/weather-event",
+                "order_id": null,
+                "timestamp": "2026-12-17T09:53:00+05:30"
+              },
+              {
+                "trace_id": "1-6942a19c-8b71d4e2a903c5f61234abcd",
+                "segment_summary": "APIGW -> RescueConfirmLambda -> StepFunctions:SendTaskSuccess",
+                "duration_ms": 94.2,
+                "status_code": 200,
+                "endpoint": "POST /v1/rescue/rsc_msr_8a91f02c/confirm",
+                "order_id": "ord_msr_20261217_001",
+                "timestamp": "2026-12-17T09:51:42+05:30"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

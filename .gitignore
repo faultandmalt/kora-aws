@@ -1,0 +1,24 @@
+# Environment variables & local secrets
+.env
+.env.local
+.env.*.local
+
+# Node.js dependencies
+node_modules/
+
+# AWS SAM build & deployment artifacts
+.aws-sam/
+
+# Python bytecode & virtual environments
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# Build outputs
+dist/
+build/
+
+# OS metadata
+.DS_Store
+Thumbs.db
